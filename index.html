@@ -1,4 +1,4 @@
-ç<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
 <head>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
@@ -356,6 +356,10 @@ h1,h2,h3,p,button,input,a{color:inherit}
 .gn-gasto .gn-gn{flex:1;min-width:0;background:transparent;border:1.5px solid var(--border);border-radius:var(--r-sm);padding:6px 8px;font-size:14px;color:var(--ink);font-family:var(--sans);font-weight:700}
 .gn-x{background:transparent;border:1px solid var(--border);color:#f87171;border-radius:8px;width:30px;height:30px;cursor:pointer;flex-shrink:0}
 .gn-click{cursor:pointer}
+.gn-cman{width:120px!important}
+.gn-cbtn{width:auto!important;padding:6px 12px!important;font-size:13px!important;margin-left:4px}
+.gn-man{background:rgba(242,169,60,.18);color:#f2a93c;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800}
+.gn-lapiz{background:transparent;border:1px solid var(--border);color:var(--ink-soft);border-radius:6px;padding:0 6px;font-size:12px;cursor:pointer}
 .gn-final{grid-column:1/-1;text-align:center;padding:18px}
 .gn-final .v{font-size:34px}
 .gn-final .s{font-size:13px}
@@ -1512,7 +1516,7 @@ function sincronizar(){
 setInterval(sincronizar,45000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)sincronizar();});
 // ---- Aviso de versión nueva: si subiste un index.html nuevo, las otras PCs ven un cartel para actualizar ----
-var APP_VERSION='2026-12-01-n-gastos';
+var APP_VERSION='2026-12-01-n-costo-manual';
 function revisarVersion(){
   if(location.protocol==='file:'||revisarVersion.avisado)return;
   if(Date.now()-(revisarVersion.ult||0)<120000)return;revisarVersion.ult=Date.now();
@@ -7130,8 +7134,12 @@ function ganCargar(){
 }
 // Busca la batería del servicio en Lista de Precios y devuelve su costo con descuento
 var GAN_SIN_BAT={'Arranque':1,'Carga de bateria':1,'Visita tecnica':1};
+// Costo cargado a mano en N para modelos que no están en Lista de Precios (tiene prioridad)
+function ganCostoKey(modelo){return ('ganCosto_'+String(modelo||'').trim().toUpperCase()).slice(0,40);}
 function ganCostoDe(modelo,marcaStock){
   var cod=String(modelo||'').trim().toUpperCase();if(!cod)return null;
+  var man=Number((ganCfg||{})[ganCostoKey(cod)]);
+  if(man>0)return {costo:man,marca:'',manual:true};
   var marcas=Object.keys(PL_MARCA_LISTA);
   var mnStock=marcaStock?lpMarcaNorm(marcaStock,cod):'';
   // primero la marca del stock, después el resto
@@ -7163,7 +7171,7 @@ function ganRender(){
   var filas=Object.keys(por).map(function(k){
     var r=por[k],c=ganCostoDe(r.modelo,r.marca);
     r.costoU=c?(ganIva?c.costo*1.21:c.costo):null;
-    r.marcaPL=c?c.marca:'';
+    r.marcaPL=c?c.marca:'';r.manual=!!(c&&c.manual);
     if(r.costoU!==null){r.costo=r.costoU*r.n;r.gan=r.venta-r.costo;}
     else{sinCosto+=r.n;sinCostoVenta+=r.venta;}
     return r;
@@ -7197,9 +7205,10 @@ function ganRender(){
   filas.forEach(function(r){
     var vp=r.n?r.venta/r.n:0;
     h+='<tr><td>'+lpEsc((r.marca||r.marcaPL||'').toUpperCase())+'</td><td class="gn-mod"><b>'+lpEsc(r.nombre)+'</b>'+(r.sinPrecio?'<br><span class="gn-sin">'+r.sinPrecio+' sin precio cargado</span>':'')+'</td><td style="text-align:center;font-weight:800">'+r.n+'</td><td>$'+formatARS(vp)+'</td><td style="font-weight:700">$'+formatARS(r.venta)+'</td>';
-    if(r.costoU===null){h+='<td colspan="5"><span class="gn-sin">No está en Lista de Precios</span></td></tr>';return;}
+    var mk=lpEsc(r.modelo).replace(/'/g,'&#39;');
+    if(r.costoU===null){h+='<td colspan="5"><span class="gn-sin">No está en Lista de Precios ·</span> <span class="gn-pago">costo $<input type="text" inputmode="numeric" class="gn-cman" data-mod="'+mk+'" placeholder="sin IVA" onkeydown="if(event.key===\'Enter\')ganCostoGuardar(this)"></span> <button class="bs gn-cbtn" onclick="ganCostoGuardar(this.previousElementSibling.querySelector(\'input\'))">Guardar</button></td></tr>';return;}
     var gu=vp-r.costoU,mg=r.venta?Math.round(r.gan/r.venta*100):0,col=r.gan>=0?'#34d399':'var(--red)';
-    h+='<td>$'+formatARS(r.costoU)+'</td><td>$'+formatARS(r.costo)+'</td><td style="color:'+col+';font-weight:700">$'+formatARS(gu)+'</td><td style="color:'+col+';font-weight:800">$'+formatARS(r.gan)+'</td><td style="font-weight:700">'+mg+'%</td></tr>';
+    h+='<td>$'+formatARS(r.costoU)+(r.manual?' <span class="gn-man" title="Costo cargado a mano">a mano</span> <button class="gn-lapiz" title="Cambiar o borrar el costo cargado a mano" onclick="ganCostoEditar(\''+mk.replace(/\\/g,'')+'\')">&#9998;</button>':'')+'</td><td>$'+formatARS(r.costo)+'</td><td style="color:'+col+';font-weight:700">$'+formatARS(gu)+'</td><td style="color:'+col+';font-weight:800">$'+formatARS(r.gan)+'</td><td style="font-weight:700">'+mg+'%</td></tr>';
   });
   h+='<tr style="background:var(--bg)"><td colspan="2"><b>TOTAL</b></td><td style="text-align:center;font-weight:800">'+tn+'</td><td></td><td style="font-weight:800">$'+formatARS(tv)+'</td><td></td><td style="font-weight:800">$'+formatARS(tc)+'</td><td></td><td style="font-weight:800;color:'+(tg>=0?'#34d399':'var(--red)')+'">$'+formatARS(tg)+'</td><td style="font-weight:800">'+(tv?Math.round(tg/tv*100):0)+'%</td></tr>';
   h+='</tbody></table></div>';
@@ -7315,6 +7324,24 @@ function ganGastosGuardar(){
     if(!r||!r.ok){toast('Error: '+((r&&r.error)||''));return;}
     ganCfg=r.cfg||ganCfg;ganGastosEdit=null;ganRender();toast('Gastos guardados desde '+NOMBRES_MES[ganMes]);
   }).catch(function(e){toast('Error: '+e.message);});
+}
+
+function ganCostoGuardar(inp,valor){
+  if(!inp&&valor===undefined)return;
+  var mod=inp?inp.getAttribute('data-mod'):valor.mod,txt=inp?inp.value:valor.txt;
+  var n=Math.round(lpNum(txt)||0),o={};
+  if(!(n>0)&&txt.trim()!==''){toast('Costo inválido');return;}
+  o[ganCostoKey(mod)]=n>0?String(n):null;
+  apiPost('cfgSet',{cfg:o}).then(function(r){
+    if(!r||!r.ok){toast('Error: '+((r&&r.error)||''));return;}
+    ganCfg=r.cfg||ganCfg;ganRender();toast(n>0?'Costo de '+mod+' guardado':'Costo a mano borrado');
+  }).catch(function(e){toast('Error: '+e.message);});
+}
+function ganCostoEditar(mod){
+  var act=Number((ganCfg||{})[ganCostoKey(mod)])||0;
+  var v=prompt('Costo de '+mod+' (sin IVA).\nDejalo vacío para borrarlo y volver a usar Lista de Precios:',act?formatMoney(act):'');
+  if(v===null)return;
+  ganCostoGuardar(null,{mod:mod,txt:v});
 }
 </script>
 </body>

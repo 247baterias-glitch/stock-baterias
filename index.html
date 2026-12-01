@@ -39,7 +39,7 @@ h1,h2,h3,p,button,input,a{color:inherit}
 .ped-chips button{padding:10px 14px;font-size:14px;flex:0 0 auto}
 .ped-sel{background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:6px 8px;font-size:13.5px;font-weight:700;color:var(--amber);font-family:var(--sans)}
 @media (min-width:900px){
-  #p4,#p5,#p10,#p11{width:100vw;max-width:calc(100vw - 48px);position:relative;left:50%;transform:translateX(-50%)}
+  #p4,#p5,#p10,#p11,#p15{width:100vw;max-width:calc(100vw - 48px);position:relative;left:50%;transform:translateX(-50%)}
   #p10 .twrap{max-height:82vh}
   #p12{max-width:min(1400px,calc(100vw - 48px))}
   #resV{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;align-items:start}
@@ -230,6 +230,7 @@ h1,h2,h3,p,button,input,a{color:inherit}
 .home-grid .card:nth-child(n+3):nth-child(-n+5){background:linear-gradient(135deg,rgba(96,140,255,.13),rgba(96,140,255,.03)),var(--surface);border-color:rgba(96,140,255,.32)}
 .home-grid .card:nth-child(n+6):nth-child(-n+8){background:linear-gradient(135deg,rgba(45,212,191,.12),rgba(45,212,191,.03)),var(--surface);border-color:rgba(45,212,191,.30)}
 .home-grid .card:nth-child(n+9):nth-child(-n+11){background:linear-gradient(135deg,rgba(242,169,60,.12),rgba(242,169,60,.03)),var(--surface);border-color:rgba(242,169,60,.30)}
+.home-grid .card:nth-child(n+12):nth-child(-n+14){background:linear-gradient(135deg,rgba(167,139,250,.12),rgba(167,139,250,.03)),var(--surface);border-color:rgba(167,139,250,.30)}
 
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:1.4rem 1.5rem;display:flex;align-items:center;gap:16px;cursor:pointer;width:100%;text-align:left;box-shadow:var(--shadow-card);transition:transform .15s ease,box-shadow .15s ease}
 .card:active{transform:scale(.985);box-shadow:0 1px 2px rgba(27,35,48,.06)}
@@ -344,6 +345,19 @@ h1,h2,h3,p,button,input,a{color:inherit}
 .carga-aviso b{font-size:14.5px}
 .carga-aviso small{opacity:.75;font-size:11.5px}
 .carga-aviso button{background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:8px;width:26px;height:26px;cursor:pointer;flex-shrink:0}
+.gn-mes{display:flex;align-items:center;gap:10px}
+.gn-mes b{font-size:16px;min-width:150px;text-align:center}
+.gn-mes .bs{width:auto;padding:6px 14px;font-size:18px}
+.gn-iva{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-size:13.5px;font-weight:700;color:var(--ink-soft);cursor:pointer}
+.gn-iva input{width:auto}
+.gn-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0}
+.gn-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px}
+.gn-box .k{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.03em}
+.gn-box .v{font-size:24px;font-weight:800;margin-top:4px}
+.gn-box .s{font-size:12px;color:var(--muted);margin-top:2px}
+#ganBody .ptable td,#ganBody .ptable th{white-space:nowrap}
+#ganBody .ptable td.gn-mod{white-space:normal;min-width:180px}
+.gn-sin{color:var(--warn,#f2a93c);font-size:12.5px;font-weight:700}
 .aviso-box{margin-bottom:12px}
 .home-grid .aviso-box{grid-column:1/-1;margin:0}
 .home-grid .aviso-box:empty{display:none}
@@ -786,6 +800,7 @@ if(!localStorage.getItem('clave'))pedirClave(false);
 <a class="card" href="#listas" onclick="return navClick(event,mostrarListasDist)"><div class="icon" style="background:#e6ecff">&#128203;</div><div class="ci"><h2>Listas de Distribuidores</h2><p>Fotos y PDF con precio de venta</p></div><span class="arr">&#8250;</span></a>
 <a class="card" href="#iva" onclick="return navClick(event,mostrarIva)"><div class="icon" style="background:#e1f5ea">&#129534;</div><div class="ci"><h2>Facturas</h2><p>Cuánto comprar facturado, DDJJ, crédito y débito fiscal para la DDJJ</p></div><span class="arr">&#8250;</span></a>
 <a class="card" href="#compras" onclick="return navClick(event,mostrarPedidos)"><div class="icon" style="background:#fdeed0">&#128230;</div><div class="ci"><h2>Compras</h2><p>Archivos de compras con fecha, monto y % facturado</p></div><span class="arr">&#8250;</span></a>
+<a class="card" href="#ganancia" onclick="return navClick(event,mostrarGanancia)"><div class="icon" style="background:#e1f5ea">&#128176;</div><div class="ci"><h2>Ganancia por modelo</h2><p>Cuánto ganaste en el mes con cada batería</p></div><span class="arr">&#8250;</span></a>
 <a class="card" href="#recordatorios" onclick="return navClick(event,mostrarRecordatorios)"><div class="icon" style="background:#e6f4ea">&#128197;</div><div class="ci"><h2>Recordatorios</h2><p>Clientes a los 2 años de su batería</p></div><span class="arr">&#8250;</span></a>
 </div>
 </div>
@@ -1050,6 +1065,19 @@ if(!localStorage.getItem('clave'))pedirClave(false);
 <thead><tr><th>Fecha</th><th>Tipo</th><th>Proveedor / cliente</th><th>Neto</th><th>IVA</th><th>Total</th><th>Foto</th><th></th></tr></thead><tbody id="ivaBody"></tbody>
 </table></div>
 </div>
+</div>
+<div id="p15" class="hidden">
+<button class="back" onclick="volverInicio()">&#8592; Volver</button>
+<div class="mc">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+<div><div style="font-weight:800;font-size:18px">&#128176; Ganancia por modelo</div>
+<div style="font-size:13px;color:var(--muted);margin-top:2px">Baterías colocadas en el mes (de los servicios registrados) · costo tomado de <b>Lista de Precios</b> (costo con descuento)</div></div>
+<div class="gn-mes"><button class="bs" onclick="ganMover(-1)">&#8249;</button><b id="ganMesTxt"></b><button class="bs" onclick="ganMover(1)">&#8250;</button></div>
+</div>
+<label class="gn-iva"><input type="checkbox" id="ganIva" onchange="ganSetIva(this.checked)"> Sumar IVA (21%) al costo</label>
+</div>
+<div id="ganRes"></div>
+<div id="ganBody"><div class="loading">Cargando...</div></div>
 </div>
 <div id="p14" class="hidden">
 <button class="back" onclick="volverInicio()">&#8592; Volver</button>
@@ -1468,7 +1496,7 @@ function sincronizar(){
 setInterval(sincronizar,45000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)sincronizar();});
 // ---- Aviso de versión nueva: si subiste un index.html nuevo, las otras PCs ven un cartel para actualizar ----
-var APP_VERSION='2026-11-24-cargas-rapidas';
+var APP_VERSION='2026-12-01-ganancia-por-modelo';
 function revisarVersion(){
   if(location.protocol==='file:'||revisarVersion.avisado)return;
   if(Date.now()-(revisarVersion.ult||0)<120000)return;revisarVersion.ult=Date.now();
@@ -2516,7 +2544,7 @@ function mostrarBuscador(){
 }
 function mostrarGarantias(){document.getElementById('p0').classList.add('hidden');document.getElementById('p6').classList.remove('hidden');titulo('Garantias');cambiarGTab(1);}
 // ---- Enlaces del menú: clic normal abre la sección acá; clic derecho / Ctrl+clic / rueda abre en pestaña nueva ----
-var NAV_HASH={resumen:'mostrarResumen',precios:'mostrarPrecios',servicio:'mostrarTipoServicio',stock:'mostrarStock',buscador:'mostrarBuscador',garantias:'mostrarGarantias',moto:'mostrarMoto',listas:'mostrarListasDist',iva:'mostrarIva',compras:'mostrarPedidos',recordatorios:'mostrarRecordatorios'};
+var NAV_HASH={resumen:'mostrarResumen',precios:'mostrarPrecios',servicio:'mostrarTipoServicio',stock:'mostrarStock',buscador:'mostrarBuscador',garantias:'mostrarGarantias',moto:'mostrarMoto',listas:'mostrarListasDist',iva:'mostrarIva',compras:'mostrarPedidos',recordatorios:'mostrarRecordatorios',ganancia:'mostrarGanancia'};
 function navClick(e,fn){
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.button!==0)return true; // deja que el navegador la abra en otra pestaña/ventana
   e.preventDefault();fn();return false;
@@ -2628,12 +2656,12 @@ function recMarcar(i,estado){
   api('marcarRecordatorio',{telefono:c.telefono,estado:estado,base:c.ultima_fecha}).then(function(){cargarRecordatorios();}).catch(function(){toast('No se pudo guardar');});
 }
 function volverInicio(){
-  ['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','p13','p14'].forEach(function(id){document.getElementById(id).classList.add('hidden');});
+  ['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','p13','p14','p15'].forEach(function(id){document.getElementById(id).classList.add('hidden');});
   document.getElementById('p0').classList.remove('hidden');titulo('Stock Baterias');
   tipoExtra='';camExtra=null;
 }
 function mostrarTipoServicio(){
-  ['p0','p1','p2','p3','p4','p5','p6','p7','p9','p10','p11','p12','p13','p14'].forEach(function(id){document.getElementById(id).classList.add('hidden');});
+  ['p0','p1','p2','p3','p4','p5','p6','p7','p9','p10','p11','p12','p13','p14','p15'].forEach(function(id){document.getElementById(id).classList.add('hidden');});
   document.getElementById('p8').classList.remove('hidden');
   titulo('Registrar Servicio');
 }
@@ -7000,6 +7028,101 @@ function dzDestino(e){
     d.fn(files);
   });
 })();
+
+// ---- Ganancia por modelo: ventas del mes (servicios) − costo de Lista de Precios ----
+var ganMes=null,ganAnio=null,ganIva=false,ganDatos=null;
+try{ganIva=localStorage.getItem('ganIva')==='1';}catch(e){}
+function mostrarGanancia(){
+  ['p0','p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','p13','p14'].forEach(function(id){var e=document.getElementById(id);if(e)e.classList.add('hidden');});
+  document.getElementById('p15').classList.remove('hidden');
+  titulo('Ganancia por modelo');
+  document.getElementById('ganIva').checked=ganIva;
+  if(ganMes===null){var h=new Date();ganMes=h.getMonth();ganAnio=h.getFullYear();}
+  ganCargar();
+}
+function ganMover(d){var x=new Date(ganAnio,ganMes+d,1);ganMes=x.getMonth();ganAnio=x.getFullYear();ganCargar();}
+function ganSetIva(v){ganIva=!!v;try{localStorage.setItem('ganIva',ganIva?'1':'0');}catch(e){}ganRender();}
+function ganCargar(){
+  document.getElementById('ganMesTxt').textContent=NOMBRES_MES[ganMes]+' '+ganAnio;
+  document.getElementById('ganRes').innerHTML='';
+  document.getElementById('ganBody').innerHTML='<div class="loading">Cargando servicios y precios...</div>';
+  var mes=ganMes,anio=ganAnio;
+  // hacen falta: servicios del mes + ajustes de Lista de Precios + listas de distribuidores (para las marcas que salen de ahí)
+  var pPl=plCargado?Promise.resolve():apiPost('plGet').then(function(r){if(r&&r.ok&&r.cfg){plCfg={marcas:r.cfg.marcas||{},precios:r.cfg.precios||{}};plCargado=true;}}).catch(function(){});
+  var pDist=new Promise(function(res){try{plActAsegurarCargado(function(){res();});}catch(e){res();}setTimeout(res,20000);});
+  Promise.all([api('getHistorial',{mes:mes,anio:anio}),pPl,pDist]).then(function(r){
+    if(mes!==ganMes||anio!==ganAnio)return;
+    var h=r[0];
+    if(!h||!h.ok){document.getElementById('ganBody').innerHTML='<div class="err">No se pudieron leer los servicios</div>';return;}
+    ganDatos=h.data||[];ganRender();
+  }).catch(function(e){document.getElementById('ganBody').innerHTML='<div class="err">'+lpEsc(e.message)+'</div>';});
+}
+// Busca la batería del servicio en Lista de Precios y devuelve su costo con descuento
+var GAN_SIN_BAT={'Arranque':1,'Carga de bateria':1,'Visita tecnica':1};
+function ganCostoDe(modelo,marcaStock){
+  var cod=String(modelo||'').trim().toUpperCase();if(!cod)return null;
+  var marcas=Object.keys(PL_MARCA_LISTA);
+  var mnStock=marcaStock?lpMarcaNorm(marcaStock,cod):'';
+  // primero la marca del stock, después el resto
+  marcas.sort(function(a,b){return ((PL_MARCA_NORM[b]||'')===mnStock)-((PL_MARCA_NORM[a]||'')===mnStock);});
+  for(var i=0;i<marcas.length;i++){
+    var marca=marcas[i],lista=plListaMarca(marca),mn=PL_MARCA_NORM[marca]||marca.toUpperCase();
+    var x=lista.filter(function(y){return String(y.m).trim().toUpperCase()===cod;})[0];
+    if(!x&&mnStock===mn){var k=cmpKey(mn,cod);if(k)x=lista.filter(function(y){return cmpKey(mn,y.m)===k;})[0];}
+    if(!x)continue;
+    var c=plCfgParaMarca(marca,lista),f=lpFactorDesc(c.pct),kk=marca+'|'+String(x.m).trim();
+    var precio=plCfg.precios[kk]!==undefined?plCfg.precios[kk]:plNum(x.l);
+    if(!(precio>0))continue;
+    return {costo:Math.round(precio*f*100)/100,marca:marca};
+  }
+  return null;
+}
+function ganRender(){
+  if(!ganDatos)return;
+  var por={},sinCosto=0,sinCostoVenta=0;
+  ganDatos.forEach(function(s){
+    var modelo=String(s.modelo_bateria||'').trim();
+    if(!modelo||GAN_SIN_BAT[modelo])return;
+    if(typeof esServMoto==='function'&&esServMoto(s))return;
+    var venta=parseFloat(String(s.precio||'').replace(/[^0-9.-]/g,''))||0;
+    var st=(typeof datos!=='undefined'?datos:[]).filter(function(d){return String(d.codigo||'').trim().toUpperCase()===modelo.toUpperCase();})[0];
+    var r=por[modelo]||(por[modelo]={modelo:modelo,nombre:(st&&st.nombre)||modelo,marca:(st&&st.marca)||'',n:0,venta:0,sinPrecio:0});
+    r.n++;r.venta+=venta;if(!venta)r.sinPrecio++;
+  });
+  var filas=Object.keys(por).map(function(k){
+    var r=por[k],c=ganCostoDe(r.modelo,r.marca);
+    r.costoU=c?(ganIva?c.costo*1.21:c.costo):null;
+    r.marcaPL=c?c.marca:'';
+    if(r.costoU!==null){r.costo=r.costoU*r.n;r.gan=r.venta-r.costo;}
+    else{sinCosto+=r.n;sinCostoVenta+=r.venta;}
+    return r;
+  });
+  filas.sort(function(a,b){return (b.gan===undefined?-1e15:b.gan)-(a.gan===undefined?-1e15:a.gan);});
+  var con=filas.filter(function(r){return r.costoU!==null;});
+  var tv=con.reduce(function(a,r){return a+r.venta;},0),tc=con.reduce(function(a,r){return a+r.costo;},0),tg=tv-tc,tn=con.reduce(function(a,r){return a+r.n;},0);
+  var res='<div class="gn-res">';
+  res+='<div class="gn-box"><div class="k">GANANCIA DEL MES</div><div class="v" style="color:'+(tg>=0?'#34d399':'var(--red)')+'">$'+formatARS(tg)+'</div><div class="s">'+tn+' batería'+(tn===1?'':'s')+' con costo conocido</div></div>';
+  res+='<div class="gn-box"><div class="k">VENDIDO</div><div class="v" style="color:var(--amber)">$'+formatARS(tv)+'</div><div class="s">Precio cobrado en los servicios</div></div>';
+  res+='<div class="gn-box"><div class="k">COSTO'+(ganIva?' (con IVA)':'')+'</div><div class="v" style="color:#2dd4bf">$'+formatARS(tc)+'</div><div class="s">Según Lista de Precios</div></div>';
+  res+='<div class="gn-box"><div class="k">GANANCIA PROMEDIO</div><div class="v">$'+formatARS(tn?tg/tn:0)+'</div><div class="s">por batería · margen '+(tv?Math.round(tg/tv*100):0)+'%</div></div>';
+  res+='</div>';
+  document.getElementById('ganRes').innerHTML=filas.length?res:'';
+  if(!filas.length){document.getElementById('ganBody').innerHTML='<div class="no-res">No hay baterías colocadas en '+NOMBRES_MES[ganMes]+' '+ganAnio+'</div>';return;}
+  var h='';
+  if(sinCosto)h+='<div class="gn-sin" style="margin:0 0 8px">&#9888; '+sinCosto+' batería'+(sinCosto===1?'':'s')+' ($'+formatARS(sinCostoVenta)+' vendidos) no están en Lista de Precios: no se cuentan en la ganancia.</div>';
+  h+='<div class="twrap" style="max-height:none"><table class="ptable"><thead><tr><th>Marca</th><th>Modelo</th><th>Vendidas</th><th style="color:var(--amber)">Venta promedio</th><th style="color:var(--amber)">Total vendido</th><th style="color:#2dd4bf">Costo c/u'+(ganIva?' (c/IVA)':'')+'</th><th style="color:#2dd4bf">Costo total</th><th style="color:#34d399">Ganancia c/u</th><th style="color:#34d399">Ganancia total</th><th>Margen</th></tr></thead><tbody>';
+  filas.forEach(function(r){
+    var vp=r.n?r.venta/r.n:0;
+    h+='<tr><td>'+lpEsc((r.marca||r.marcaPL||'').toUpperCase())+'</td><td class="gn-mod"><b>'+lpEsc(r.nombre)+'</b>'+(r.sinPrecio?'<br><span class="gn-sin">'+r.sinPrecio+' sin precio cargado</span>':'')+'</td><td style="text-align:center;font-weight:800">'+r.n+'</td><td>$'+formatARS(vp)+'</td><td style="font-weight:700">$'+formatARS(r.venta)+'</td>';
+    if(r.costoU===null){h+='<td colspan="5"><span class="gn-sin">No está en Lista de Precios</span></td></tr>';return;}
+    var gu=vp-r.costoU,mg=r.venta?Math.round(r.gan/r.venta*100):0,col=r.gan>=0?'#34d399':'var(--red)';
+    h+='<td>$'+formatARS(r.costoU)+'</td><td>$'+formatARS(r.costo)+'</td><td style="color:'+col+';font-weight:700">$'+formatARS(gu)+'</td><td style="color:'+col+';font-weight:800">$'+formatARS(r.gan)+'</td><td style="font-weight:700">'+mg+'%</td></tr>';
+  });
+  h+='<tr style="background:var(--bg)"><td colspan="2"><b>TOTAL</b></td><td style="text-align:center;font-weight:800">'+tn+'</td><td></td><td style="font-weight:800">$'+formatARS(tv)+'</td><td></td><td style="font-weight:800">$'+formatARS(tc)+'</td><td></td><td style="font-weight:800;color:'+(tg>=0?'#34d399':'var(--red)')+'">$'+formatARS(tg)+'</td><td style="font-weight:800">'+(tv?Math.round(tg/tv*100):0)+'%</td></tr>';
+  h+='</tbody></table></div>';
+  h+='<div style="font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.5">El costo es el de hoy en Lista de Precios (precio de lista con el % de descuento de cada marca y tus correcciones con el lápiz), no el que pagaste en su momento. "Total" y "Ganancia del mes" solo cuentan las baterías que tienen costo. No incluye baterías de moto, arranques, cargas ni visitas.</div>';
+  document.getElementById('ganBody').innerHTML=h;
+}
 </script>
 </body>
 </html>

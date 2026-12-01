@@ -362,6 +362,7 @@ h1,h2,h3,p,button,input,a{color:inherit}
 .gn-cbtn{width:auto!important;padding:6px 12px!important;font-size:13px!important;margin-left:4px}
 .gn-man{background:rgba(242,169,60,.18);color:#f2a93c;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800}
 .gn-lapiz{background:transparent;border:1px solid var(--border);color:var(--ink-soft);border-radius:6px;padding:0 6px;font-size:12px;cursor:pointer}
+@media (min-width:900px){#ganRes .gn-res{grid-template-columns:repeat(4,1fr)}}
 .gn-final{grid-column:1/-1;text-align:center;padding:18px}
 .gn-final .v{font-size:34px}
 .gn-final .s{font-size:13px}
@@ -1518,7 +1519,7 @@ function sincronizar(){
 setInterval(sincronizar,45000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)sincronizar();});
 // ---- Aviso de versión nueva: si subiste un index.html nuevo, las otras PCs ven un cartel para actualizar ----
-var APP_VERSION='2026-12-01-rec-whatsapp';
+var APP_VERSION='2026-12-01-n-excedente-arranques';
 function revisarVersion(){
   if(location.protocol==='file:'||revisarVersion.avisado)return;
   if(Date.now()-(revisarVersion.ult||0)<120000)return;revisarVersion.ult=Date.now();
@@ -7201,13 +7202,15 @@ function ganRender(){
   res+='</div>';
   var tec=ganTecnicos();
   res=res.replace(/<\/div>$/,'');
-  res+='<div class="gn-box"><div class="k">PAGO A TÉCNICOS</div><div class="v" style="color:var(--red)">$'+formatARS(tec.pagoTotal)+'</div><div class="s">'+tec.nTotal+' servicios en el mes</div></div>';
+  var exced=tec.otrosVenta-tec.pagoArr;
+  res+='<div class="gn-box"><div class="k">TÉCNICOS · COLOCACIONES</div><div class="v" style="color:var(--red)">$'+formatARS(tec.pagoCol)+'</div><div class="s">Lo que se les paga por las baterías colocadas</div></div>';
+  res+='<div class="gn-box" style="border-color:rgba(52,211,153,.45)"><div class="k">ARRANQUES / CARGAS / VISITAS · TU PARTE</div><div class="v" style="color:#34d399">$'+formatARS(exced)+'</div><div class="s">'+tec.nArr+' servicios · cobrado $'+formatARS(tec.otrosVenta)+' − técnicos $'+formatARS(tec.pagoArr)+'</div></div>';
   var ads=typeof gastoAdsMes==='function'?gastoAdsMes(ganMes,ganAnio):0;
   var gf=ganGastosVigentes(ganMes,ganAnio),gfTot=gf.lista.reduce(function(a,g){return a+g[1];},0);
   res+='<div class="gn-box"><div class="k">GOOGLE ADS DEL MES</div><div class="v" style="color:#7fb2ff">$'+formatARS(ads)+'</div><div class="s">El mismo gasto mensual que figura en Resumen</div></div>';
   res+='<div class="gn-box gn-click" onclick="document.getElementById(\'ganGastos\').scrollIntoView({behavior:\'smooth\'})"><div class="k">GASTOS FIJOS</div><div class="v" style="color:var(--red)">$'+formatARS(gfTot)+'</div><div class="s">'+gf.lista.map(function(g){return lpEsc(g[0]);}).join(' · ')+'</div></div>';
-  var neto=tg+tec.otrosVenta-tec.pagoTotal-ads-gfTot;
-  res+='<div class="gn-box gn-final" style="border-color:'+(neto>=0?'rgba(52,211,153,.6)':'rgba(248,113,113,.6)')+';background:'+(neto>=0?'rgba(52,211,153,.07)':'rgba(248,113,113,.07)')+'"><div class="k">RESULTADO DEL MES (lo que te queda)</div><div class="v" style="color:'+(neto>=0?'#34d399':'var(--red)')+'">'+(neto<0?'−':'')+'$'+formatARS(Math.abs(neto))+'</div><div class="s">ganancia baterías + arranques/cargas/visitas ($'+formatARS(tec.otrosVenta)+') − técnicos − Google Ads − gastos fijos</div></div>';
+  var neto=tg-tec.pagoCol+exced-ads-gfTot;
+  res+='<div class="gn-box gn-final" style="border-color:'+(neto>=0?'rgba(52,211,153,.6)':'rgba(248,113,113,.6)')+';background:'+(neto>=0?'rgba(52,211,153,.07)':'rgba(248,113,113,.07)')+'"><div class="k">RESULTADO DEL MES (lo que te queda)</div><div class="v" style="color:'+(neto>=0?'#34d399':'var(--red)')+'">'+(neto<0?'−':'')+'$'+formatARS(Math.abs(neto))+'</div><div class="s">ganancia baterías ($'+formatARS(tg)+') − técnicos por colocaciones ($'+formatARS(tec.pagoCol)+') + tu parte de arranques ($'+formatARS(exced)+') − Google Ads ($'+formatARS(ads)+') − gastos fijos ($'+formatARS(gfTot)+')</div></div>';
   res+='</div>';
   document.getElementById('ganRes').innerHTML=(filas.length||tec.nTotal)?res:'';
   ganTecRender(tec);
@@ -7253,12 +7256,14 @@ function ganTecnicos(){
   var lista=Object.keys(por).map(function(k){
     var r=por[k],v=vig.pagos[k];
     if(typeof v!=='object'||v===null)v={c:Number(v)||0};
-    r.pagoC=Number(v.c)||0;r.pagoA=v.a!==undefined?(Number(v.a)||0):25000;r.pagoADef=v.a===undefined;
+    var esDueno=/^(mateo|deposito|depósito|sin dato)$/i.test(String(k).trim());
+    r.pagoC=Number(v.c)||0;r.pagoA=v.a!==undefined?(Number(v.a)||0):(esDueno?0:25000);r.pagoADef=v.a===undefined;
+    r.pagoCol=r.pagoC*r.col;r.pagoArr=r.pagoA*r.extra;
     r.pago=r.pagoC*r.col+r.pagoA*r.extra;
     return r;
   });
   lista.sort(function(a,b){return b.n-a.n;});
-  return {lista:lista,nTotal:nTotal,pagoTotal:lista.reduce(function(a,r){return a+r.pago;},0),otrosVenta:otrosVenta,vig:vig};
+  return {lista:lista,nTotal:nTotal,pagoTotal:lista.reduce(function(a,r){return a+r.pago;},0),pagoCol:lista.reduce(function(a,r){return a+r.pagoCol;},0),pagoArr:lista.reduce(function(a,r){return a+r.pagoArr;},0),nArr:lista.reduce(function(a,r){return a+r.extra;},0),otrosVenta:otrosVenta,vig:vig};
 }
 function ganTecRender(tec){
   var el=document.getElementById('ganTec');if(!el)return;
@@ -7276,7 +7281,7 @@ function ganTecRender(tec){
   var tf=tec.lista.reduce(function(a,r){return a+r.fact;},0);
   h+='<tr style="background:var(--bg)"><td><b>TOTAL</b></td><td style="font-weight:800;text-align:center">'+tec.nTotal+'</td><td></td><td></td><td style="font-weight:800">$'+formatARS(tf)+'</td><td></td><td></td><td style="font-weight:800;color:var(--red)">$'+formatARS(tec.pagoTotal)+'</td></tr>';
   h+='</tbody></table></div>';
-  h+='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="bp" style="width:auto;padding:10px 18px" onclick="ganGuardarPagos()">Guardar pago por servicio</button><span style="font-size:12.5px;color:var(--muted)">Arranques, cargas y visitas arrancan en $25.000 (lo que se queda el técnico; el resto es tuyo). Se aplica desde '+mesTxt+' en adelante. Si hay un aumento, cambialo en el mes en que empieza: los meses anteriores quedan con el valor viejo.</span></div>';
+  h+='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="bp" style="width:auto;padding:10px 18px" onclick="ganGuardarPagos()">Guardar pago por servicio</button><span style="font-size:12.5px;color:var(--muted)">Arranques, cargas y visitas: al técnico se le pagan $25.000 y el excedente es tuyo. Los que hacés vos (Mateo) o el depósito van en $0. Se aplica desde '+mesTxt+' en adelante. Si hay un aumento, cambialo en el mes en que empieza: los meses anteriores quedan con el valor viejo.</span></div>';
   h+='<div style="font-size:12px;color:var(--muted);margin-top:8px">Servicios y facturado cuentan todo lo registrado en el mes (colocaciones, motos, arranques, cargas y visitas), igual que en Resumen.</div></div>';
   el.innerHTML=h;
 }

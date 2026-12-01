@@ -345,6 +345,10 @@ h1,h2,h3,p,button,input,a{color:inherit}
 .carga-aviso b{font-size:14.5px}
 .carga-aviso small{opacity:.75;font-size:11.5px}
 .carga-aviso button{background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:8px;width:26px;height:26px;cursor:pointer;flex-shrink:0}
+.gn-ov{position:fixed;inset:0;z-index:9700;background:rgba(5,8,25,.8);display:flex;align-items:center;justify-content:center;padding:16px}
+.gn-modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:22px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.gn-modal input{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:12px;font-size:16px;color:var(--ink);font-family:var(--sans)}
+.gn-cambiar{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;margin-left:8px;vertical-align:middle;font-family:var(--sans)}
 .gn-mes{display:flex;align-items:center;gap:10px}
 .gn-mes b{font-size:16px;min-width:150px;text-align:center}
 .gn-mes .bs{width:auto;padding:6px 14px;font-size:18px}
@@ -800,7 +804,7 @@ if(!localStorage.getItem('clave'))pedirClave(false);
 <a class="card" href="#listas" onclick="return navClick(event,mostrarListasDist)"><div class="icon" style="background:#e6ecff">&#128203;</div><div class="ci"><h2>Listas de Distribuidores</h2><p>Fotos y PDF con precio de venta</p></div><span class="arr">&#8250;</span></a>
 <a class="card" href="#iva" onclick="return navClick(event,mostrarIva)"><div class="icon" style="background:#e1f5ea">&#129534;</div><div class="ci"><h2>Facturas</h2><p>Cuánto comprar facturado, DDJJ, crédito y débito fiscal para la DDJJ</p></div><span class="arr">&#8250;</span></a>
 <a class="card" href="#compras" onclick="return navClick(event,mostrarPedidos)"><div class="icon" style="background:#fdeed0">&#128230;</div><div class="ci"><h2>Compras</h2><p>Archivos de compras con fecha, monto y % facturado</p></div><span class="arr">&#8250;</span></a>
-<a class="card" href="#ganancia" onclick="return navClick(event,mostrarGanancia)"><div class="icon" style="background:#e1f5ea">&#128176;</div><div class="ci"><h2>Ganancia por modelo</h2><p>Cuánto ganaste en el mes con cada batería</p></div><span class="arr">&#8250;</span></a>
+<a class="card" href="#n" onclick="return navClick(event,mostrarGanancia)"><div class="icon" style="background:#e9e4ff;color:#3b2f8f;font-weight:900;font-size:26px;font-family:var(--sans)">N</div><div class="ci"><h2>N</h2><p>&#128274;</p></div><span class="arr">&#8250;</span></a>
 <a class="card" href="#recordatorios" onclick="return navClick(event,mostrarRecordatorios)"><div class="icon" style="background:#e6f4ea">&#128197;</div><div class="ci"><h2>Recordatorios</h2><p>Clientes a los 2 años de su batería</p></div><span class="arr">&#8250;</span></a>
 </div>
 </div>
@@ -1070,7 +1074,7 @@ if(!localStorage.getItem('clave'))pedirClave(false);
 <button class="back" onclick="volverInicio()">&#8592; Volver</button>
 <div class="mc">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-<div><div style="font-weight:800;font-size:18px">&#128176; Ganancia por modelo</div>
+<div><div style="font-weight:800;font-size:18px">N · Ganancia por modelo <button class="gn-cambiar" onclick="ganCambiarClave()">&#128273; Cambiar contraseña</button></div>
 <div style="font-size:13px;color:var(--muted);margin-top:2px">Baterías colocadas en el mes (de los servicios registrados) · costo tomado de <b>Lista de Precios</b> (costo con descuento)</div></div>
 <div class="gn-mes"><button class="bs" onclick="ganMover(-1)">&#8249;</button><b id="ganMesTxt"></b><button class="bs" onclick="ganMover(1)">&#8250;</button></div>
 </div>
@@ -1496,7 +1500,7 @@ function sincronizar(){
 setInterval(sincronizar,45000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)sincronizar();});
 // ---- Aviso de versión nueva: si subiste un index.html nuevo, las otras PCs ven un cartel para actualizar ----
-var APP_VERSION='2026-12-01-ganancia-por-modelo';
+var APP_VERSION='2026-12-01-seccion-n';
 function revisarVersion(){
   if(location.protocol==='file:'||revisarVersion.avisado)return;
   if(Date.now()-(revisarVersion.ult||0)<120000)return;revisarVersion.ult=Date.now();
@@ -2544,7 +2548,7 @@ function mostrarBuscador(){
 }
 function mostrarGarantias(){document.getElementById('p0').classList.add('hidden');document.getElementById('p6').classList.remove('hidden');titulo('Garantias');cambiarGTab(1);}
 // ---- Enlaces del menú: clic normal abre la sección acá; clic derecho / Ctrl+clic / rueda abre en pestaña nueva ----
-var NAV_HASH={resumen:'mostrarResumen',precios:'mostrarPrecios',servicio:'mostrarTipoServicio',stock:'mostrarStock',buscador:'mostrarBuscador',garantias:'mostrarGarantias',moto:'mostrarMoto',listas:'mostrarListasDist',iva:'mostrarIva',compras:'mostrarPedidos',recordatorios:'mostrarRecordatorios',ganancia:'mostrarGanancia'};
+var NAV_HASH={resumen:'mostrarResumen',precios:'mostrarPrecios',servicio:'mostrarTipoServicio',stock:'mostrarStock',buscador:'mostrarBuscador',garantias:'mostrarGarantias',moto:'mostrarMoto',listas:'mostrarListasDist',iva:'mostrarIva',compras:'mostrarPedidos',recordatorios:'mostrarRecordatorios',n:'mostrarGanancia'};
 function navClick(e,fn){
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.button!==0)return true; // deja que el navegador la abra en otra pestaña/ventana
   e.preventDefault();fn();return false;
@@ -7032,10 +7036,63 @@ function dzDestino(e){
 // ---- Ganancia por modelo: ventas del mes (servicios) − costo de Lista de Precios ----
 var ganMes=null,ganAnio=null,ganIva=false,ganDatos=null;
 try{ganIva=localStorage.getItem('ganIva')==='1';}catch(e){}
+// ---- Sección "N": pide contraseña (se guarda solo su huella SHA-256 en los ajustes de la app) ----
+var ganClaveHash=null;
+function ganSha(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode('N|'+t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2);}).join('');});}
+function ganModal(titulo,texto,dos,cb){
+  var ov=document.createElement('div');ov.className='gn-ov';
+  ov.innerHTML='<div class="gn-modal"><div style="font-weight:800;font-size:18px;margin-bottom:4px">'+titulo+'</div><div style="font-size:13px;color:var(--muted);margin-bottom:12px">'+texto+'</div>'+
+    '<input type="password" id="gnP1" placeholder="Contraseña" autocomplete="off">'+(dos?'<input type="password" id="gnP2" placeholder="Repetila" autocomplete="off" style="margin-top:8px">':'')+
+    '<div id="gnErr" style="color:var(--red);font-size:13px;font-weight:700;min-height:18px;margin-top:6px"></div>'+
+    '<div style="display:flex;gap:8px;margin-top:6px"><button class="bp" id="gnOk">Entrar</button><button class="bs" id="gnNo">Cancelar</button></div></div>';
+  document.body.appendChild(ov);
+  var p1=ov.querySelector('#gnP1'),p2=ov.querySelector('#gnP2'),err=ov.querySelector('#gnErr');
+  if(dos)ov.querySelector('#gnOk').textContent='Guardar';
+  function cerrar(){ov.remove();}
+  function ok(){
+    var a=p1.value,b=p2?p2.value:a;
+    if(a.length<4){err.textContent='Mínimo 4 caracteres';return;}
+    if(a!==b){err.textContent='No coinciden';return;}
+    cb(a,function(msg){err.textContent=msg;p1.value='';if(p2)p2.value='';p1.focus();},cerrar);
+  }
+  ov.querySelector('#gnOk').onclick=ok;ov.querySelector('#gnNo').onclick=cerrar;
+  ov.addEventListener('keydown',function(e){if(e.key==='Enter')ok();if(e.key==='Escape')cerrar();});
+  setTimeout(function(){p1.focus();},50);
+}
+function ganAbierta(){try{return sessionStorage.getItem('ganOk')==='1';}catch(e){return false;}}
 function mostrarGanancia(){
+  if(ganAbierta()){ganAbrir();return;}
+  apiPost('cfgGet').then(function(r){
+    ganClaveHash=(r&&r.ok&&r.cfg&&r.cfg.ganClave)||'';
+    if(!ganClaveHash){
+      ganModal('Crear contraseña de N','Es la primera vez: elegí una contraseña para esta sección. Se va a pedir en cualquier dispositivo.',true,function(c,mal,cerrar){
+        ganSha(c).then(function(h){return apiPost('cfgSet',{cfg:{ganClave:h}}).then(function(r2){
+          if(!r2||!r2.ok){mal('No se pudo guardar: '+((r2&&r2.error)||''));return;}
+          ganClaveHash=h;try{sessionStorage.setItem('ganOk','1');}catch(e){}cerrar();ganAbrir();toast('Contraseña creada');
+        });}).catch(function(e){mal('Error: '+e.message);});
+      });
+      return;
+    }
+    ganModal('N','Ingresá la contraseña',false,function(c,mal,cerrar){
+      ganSha(c).then(function(h){
+        if(h!==ganClaveHash){mal('Contraseña incorrecta');return;}
+        try{sessionStorage.setItem('ganOk','1');}catch(e){}cerrar();ganAbrir();
+      });
+    });
+  }).catch(function(e){toast('Error: '+e.message);});
+}
+function ganCambiarClave(){
+  ganModal('Cambiar contraseña de N','Escribí la nueva contraseña.',true,function(c,mal,cerrar){
+    ganSha(c).then(function(h){return apiPost('cfgSet',{cfg:{ganClave:h}}).then(function(r){
+      if(!r||!r.ok){mal('No se pudo guardar');return;}
+      ganClaveHash=h;cerrar();toast('Contraseña cambiada');
+    });}).catch(function(e){mal('Error: '+e.message);});
+  });
+}
+function ganAbrir(){
   ['p0','p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','p13','p14'].forEach(function(id){var e=document.getElementById(id);if(e)e.classList.add('hidden');});
   document.getElementById('p15').classList.remove('hidden');
-  titulo('Ganancia por modelo');
+  titulo('N');
   document.getElementById('ganIva').checked=ganIva;
   if(ganMes===null){var h=new Date();ganMes=h.getMonth();ganAnio=h.getFullYear();}
   ganCargar();

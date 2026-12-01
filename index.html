@@ -356,6 +356,8 @@ h1,h2,h3,p,button,input,a{color:inherit}
 .gn-gasto .gn-gn{flex:1;min-width:0;background:transparent;border:1.5px solid var(--border);border-radius:var(--r-sm);padding:6px 8px;font-size:14px;color:var(--ink);font-family:var(--sans);font-weight:700}
 .gn-x{background:transparent;border:1px solid var(--border);color:#f87171;border-radius:8px;width:30px;height:30px;cursor:pointer;flex-shrink:0}
 .gn-click{cursor:pointer}
+.rec-wa{display:inline-flex;align-items:center;gap:6px;background:#1f8f4e;color:#fff;font-weight:800;text-decoration:none;padding:6px 12px;border-radius:999px;white-space:nowrap}
+.rec-wa:hover{background:#25a85c}
 .gn-cman{width:120px!important}
 .gn-cbtn{width:auto!important;padding:6px 12px!important;font-size:13px!important;margin-left:4px}
 .gn-man{background:rgba(242,169,60,.18);color:#f2a93c;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800}
@@ -1516,7 +1518,7 @@ function sincronizar(){
 setInterval(sincronizar,45000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)sincronizar();});
 // ---- Aviso de versión nueva: si subiste un index.html nuevo, las otras PCs ven un cartel para actualizar ----
-var APP_VERSION='2026-12-01-n-costo-manual';
+var APP_VERSION='2026-12-01-rec-whatsapp';
 function revisarVersion(){
   if(location.protocol==='file:'||revisarVersion.avisado)return;
   if(Date.now()-(revisarVersion.ult||0)<120000)return;revisarVersion.ult=Date.now();
@@ -2660,15 +2662,27 @@ function recBaseRender(){
   l.forEach(function(c){
     var av=String(c.aviso.getDate()).padStart(2,'0')+'/'+String(c.aviso.getMonth()+1).padStart(2,'0')+'/'+c.aviso.getFullYear();
     var est=c.dias<-60?'<span style="color:var(--muted)">ya pasó</span>':c.dias<=30?'<b style="color:var(--amber)">'+(c.dias<0?'hace '+(-c.dias)+' días':c.dias===0?'hoy':'en '+c.dias+' días')+'</b>':'faltan '+c.dias+' días';
-    h+='<tr><td>'+fmtFecha(c.fecha)+'</td><td><b>'+recEsc(c.vehiculo)+'</b>'+(c.dominio?'<br><span style="font-size:12px;color:var(--muted)">'+recEsc(c.dominio)+'</span>':'')+'</td><td>'+recEsc(c.modelo)+'</td><td>'+recEsc(c.tel)+'</td><td>'+av+'<br><span style="font-size:12px">'+est+'</span></td></tr>';
+    h+='<tr><td>'+fmtFecha(c.fecha)+'</td><td><b>'+recEsc(c.vehiculo)+'</b>'+(c.dominio?'<br><span style="font-size:12px;color:var(--muted)">'+recEsc(c.dominio)+'</span>':'')+'</td><td>'+recEsc(c.modelo)+'</td><td><a class="rec-wa" href="'+recWaLink(c.tel,c.vehiculo,c.modelo,c.fecha)+'" target="_blank" rel="noopener" title="Escribirle por WhatsApp">&#128172; '+recEsc(c.tel)+'</a></td><td>'+av+'<br><span style="font-size:12px">'+est+'</span></td></tr>';
   });
   h+='</tbody></table></div>';
   box.innerHTML=h;
 }
+// Mensaje de WhatsApp para el cliente: su auto, su batería, cuándo se colocó y que puede pasar a medirla sin cargo
+function recMensaje(vehiculo,modelo,fecha){
+  var cuando='';
+  var m=String(fecha||'').match(/^(\d{4})-(\d{2})-(\d{2})$/)||String(fecha||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if(m){var y=m[1].length===4?+m[1]:+m[3],mo=+m[2];cuando='En '+NOMBRES_MES[mo-1].toLowerCase()+' de '+y+' ';}
+  return 'Hola! Te escribimos de Baterías Nano 🔋. '+(cuando||'Hace un tiempo ')+
+    'te colocamos una batería '+String(modelo||'').trim()+' en tu '+String(vehiculo||'').trim()+'. '+
+    'Te recordamos que podés pasar a medirla SIN CARGO cuando quieras, así chequeamos que esté funcionando bien y evitás quedarte sin arranque. ¡Cualquier consulta escribinos!';
+}
+function recWaLink(tel,vehiculo,modelo,fecha){
+  var t=typeof normTelAR==='function'?normTelAR(tel):String(tel||'').replace(/\D/g,'');
+  return 'https://wa.me/549'+t+'?text='+encodeURIComponent(recMensaje(vehiculo,modelo,fecha));
+}
 function recWhatsapp(i){
   var c=recDatos[i];if(!c)return;
-  var msg='Hola! Te escribimos de Baterías Nano. Hace casi 2 años te colocamos la batería de tu '+c.vehiculo+'. Es un buen momento para revisarla y evitar que te deje en la calle. Si no querés recibir más avisos, respondé BAJA.';
-  window.open('https://wa.me/549'+c.telefono+'?text='+encodeURIComponent(msg),'_blank');
+  window.open(recWaLink(c.telefono,c.vehiculo,c.modelo_bateria,c.ultima_fecha),'_blank');
   recMarcar(i,'Avisado');
 }
 function recMarcar(i,estado){

@@ -349,6 +349,8 @@ h1,h2,h3,p,button,input,a{color:inherit}
 .gn-modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:22px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
 .gn-modal input{width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:12px;font-size:16px;color:var(--ink);font-family:var(--sans)}
 .gn-cambiar{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;margin-left:8px;vertical-align:middle;font-family:var(--sans)}
+.gn-pago{display:inline-flex;align-items:center;gap:4px;font-weight:700}
+.gn-pago input{width:110px;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:6px 8px;font-size:14px;color:var(--ink);font-family:var(--sans)}
 .gn-mes{display:flex;align-items:center;gap:10px}
 .gn-mes b{font-size:16px;min-width:150px;text-align:center}
 .gn-mes .bs{width:auto;padding:6px 14px;font-size:18px}
@@ -1081,6 +1083,7 @@ if(!localStorage.getItem('clave'))pedirClave(false);
 <label class="gn-iva"><input type="checkbox" id="ganIva" onchange="ganSetIva(this.checked)"> Sumar IVA (21%) al costo</label>
 </div>
 <div id="ganRes"></div>
+<div id="ganTec"></div>
 <div id="ganBody"><div class="loading">Cargando...</div></div>
 </div>
 <div id="p14" class="hidden">
@@ -1500,7 +1503,7 @@ function sincronizar(){
 setInterval(sincronizar,45000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)sincronizar();});
 // ---- Aviso de versión nueva: si subiste un index.html nuevo, las otras PCs ven un cartel para actualizar ----
-var APP_VERSION='2026-12-01-seccion-n';
+var APP_VERSION='2026-12-01-n-pago-arranques';
 function revisarVersion(){
   if(location.protocol==='file:'||revisarVersion.avisado)return;
   if(Date.now()-(revisarVersion.ult||0)<120000)return;revisarVersion.ult=Date.now();
@@ -7034,7 +7037,7 @@ function dzDestino(e){
 })();
 
 // ---- Ganancia por modelo: ventas del mes (servicios) − costo de Lista de Precios ----
-var ganMes=null,ganAnio=null,ganIva=false,ganDatos=null;
+var ganMes=null,ganAnio=null,ganIva=false,ganDatos=null,ganCfg={};
 try{ganIva=localStorage.getItem('ganIva')==='1';}catch(e){}
 // ---- Sección "N": pide contraseña (se guarda solo su huella SHA-256 en los ajustes de la app) ----
 var ganClaveHash=null;
@@ -7107,7 +7110,8 @@ function ganCargar(){
   // hacen falta: servicios del mes + ajustes de Lista de Precios + listas de distribuidores (para las marcas que salen de ahí)
   var pPl=plCargado?Promise.resolve():apiPost('plGet').then(function(r){if(r&&r.ok&&r.cfg){plCfg={marcas:r.cfg.marcas||{},precios:r.cfg.precios||{}};plCargado=true;}}).catch(function(){});
   var pDist=new Promise(function(res){try{plActAsegurarCargado(function(){res();});}catch(e){res();}setTimeout(res,20000);});
-  Promise.all([api('getHistorial',{mes:mes,anio:anio}),pPl,pDist]).then(function(r){
+  var pCfg=apiPost('cfgGet').then(function(r){if(r&&r.ok)ganCfg=r.cfg||{};}).catch(function(){});
+  Promise.all([api('getHistorial',{mes:mes,anio:anio}),pPl,pDist,pCfg]).then(function(r){
     if(mes!==ganMes||anio!==ganAnio)return;
     var h=r[0];
     if(!h||!h.ok){document.getElementById('ganBody').innerHTML='<div class="err">No se pudieron leer los servicios</div>';return;}
@@ -7163,7 +7167,14 @@ function ganRender(){
   res+='<div class="gn-box"><div class="k">COSTO'+(ganIva?' (con IVA)':'')+'</div><div class="v" style="color:#2dd4bf">$'+formatARS(tc)+'</div><div class="s">Según Lista de Precios</div></div>';
   res+='<div class="gn-box"><div class="k">GANANCIA PROMEDIO</div><div class="v">$'+formatARS(tn?tg/tn:0)+'</div><div class="s">por batería · margen '+(tv?Math.round(tg/tv*100):0)+'%</div></div>';
   res+='</div>';
-  document.getElementById('ganRes').innerHTML=filas.length?res:'';
+  var tec=ganTecnicos();
+  res=res.replace(/<\/div>$/,'');
+  res+='<div class="gn-box"><div class="k">PAGO A TÉCNICOS</div><div class="v" style="color:var(--red)">$'+formatARS(tec.pagoTotal)+'</div><div class="s">'+tec.nTotal+' servicios en el mes</div></div>';
+  var neto=tg+tec.otrosVenta-tec.pagoTotal;
+  res+='<div class="gn-box" style="border-color:rgba(52,211,153,.5)"><div class="k">RESULTADO DEL MES</div><div class="v" style="color:'+(neto>=0?'#34d399':'var(--red)')+'">$'+formatARS(neto)+'</div><div class="s">ganancia baterías + arranques/cargas/visitas ($'+formatARS(tec.otrosVenta)+') − técnicos</div></div>';
+  res+='</div>';
+  document.getElementById('ganRes').innerHTML=(filas.length||tec.nTotal)?res:'';
+  ganTecRender(tec);
   if(!filas.length){document.getElementById('ganBody').innerHTML='<div class="no-res">No hay baterías colocadas en '+NOMBRES_MES[ganMes]+' '+ganAnio+'</div>';return;}
   var h='';
   if(sinCosto)h+='<div class="gn-sin" style="margin:0 0 8px">&#9888; '+sinCosto+' batería'+(sinCosto===1?'':'s')+' ($'+formatARS(sinCostoVenta)+' vendidos) no están en Lista de Precios: no se cuentan en la ganancia.</div>';
@@ -7179,6 +7190,71 @@ function ganRender(){
   h+='</tbody></table></div>';
   h+='<div style="font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.5">El costo es el de hoy en Lista de Precios (precio de lista con el % de descuento de cada marca y tus correcciones con el lápiz), no el que pagaste en su momento. "Total" y "Ganancia del mes" solo cuentan las baterías que tienen costo. No incluye baterías de moto, arranques, cargas ni visitas.</div>';
   document.getElementById('ganBody').innerHTML=h;
+}
+
+// ---- Técnicos: servicios (igual que Resumen), facturado y pago por servicio editable por mes ----
+function ganPer(m,a){return a+'-'+String(m+1).padStart(2,'0');}
+// pago vigente en un mes = el último cargado en ese mes o antes (los aumentos no cambian meses anteriores)
+function ganPagoVigente(m,a){
+  var per=ganPer(m,a),best=null,bk='';
+  Object.keys(ganCfg||{}).forEach(function(k){
+    var mm=k.match(/^ganPago_(\d{4}-\d{2})$/);if(!mm||mm[1]>per||mm[1]<bk)return;
+    try{best=JSON.parse(ganCfg[k]);bk=mm[1];}catch(e){}
+  });
+  return {pagos:best||{},desde:bk};
+}
+function ganTecnicos(){
+  var por={},nTotal=0,otrosVenta=0,vig=ganPagoVigente(ganMes,ganAnio);
+  (ganDatos||[]).forEach(function(s){
+    var t=s.tecnico||'Sin dato',monto=parseFloat(String(s.precio||'').replace(/[^0-9.-]/g,''))||0;
+    var r=por[t]||(por[t]={tec:t,n:0,fact:0,col:0,extra:0});
+    r.n++;r.fact+=monto;nTotal++;
+    if(GAN_SIN_BAT[s.modelo_bateria]){r.extra++;otrosVenta+=monto;}else r.col++;
+  });
+  // pago por tipo: c = por colocación, a = por arranque/carga/visita (antes se guardaba un solo número = colocación)
+  var lista=Object.keys(por).map(function(k){
+    var r=por[k],v=vig.pagos[k];
+    if(typeof v!=='object'||v===null)v={c:Number(v)||0};
+    r.pagoC=Number(v.c)||0;r.pagoA=v.a!==undefined?(Number(v.a)||0):25000;r.pagoADef=v.a===undefined;
+    r.pago=r.pagoC*r.col+r.pagoA*r.extra;
+    return r;
+  });
+  lista.sort(function(a,b){return b.n-a.n;});
+  return {lista:lista,nTotal:nTotal,pagoTotal:lista.reduce(function(a,r){return a+r.pago;},0),otrosVenta:otrosVenta,vig:vig};
+}
+function ganTecRender(tec){
+  var el=document.getElementById('ganTec');if(!el)return;
+  if(!tec.lista.length){el.innerHTML='';return;}
+  var mesTxt=NOMBRES_MES[ganMes]+' '+ganAnio,v=tec.vig;
+  var h='<div class="mc" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="font-weight:800;font-size:16px">&#128119; Técnicos · '+mesTxt+'</div>';
+  h+='<div style="font-size:12.5px;color:var(--muted)">'+(v.desde?'Pago por servicio vigente desde '+NOMBRES_MES[parseInt(v.desde.slice(5),10)-1]+' '+v.desde.slice(0,4):'Todavía no cargaste cuánto se paga por servicio')+'</div></div>';
+  h+='<div class="twrap" style="max-height:none;margin-top:10px"><table class="ptable"><thead><tr><th>Técnico</th><th>Servicios</th><th>Colocaciones</th><th>Arranques / cargas / visitas</th><th style="color:var(--amber)">Facturó</th><th>Pago por colocación</th><th>Pago por arranque / carga / visita</th><th style="color:var(--red)">A pagar</th></tr></thead><tbody>';
+  tec.lista.forEach(function(r){
+    h+='<tr><td><b>'+lpEsc(r.tec)+'</b></td><td style="font-weight:800;text-align:center">'+r.n+'</td><td style="text-align:center">'+r.col+'</td><td style="text-align:center">'+r.extra+'</td><td style="font-weight:700">$'+formatARS(r.fact)+'</td>';
+    h+='<td><span class="gn-pago">$<input type="text" inputmode="numeric" data-tec="'+lpEsc(r.tec)+'" data-t="c" value="'+(r.pagoC?formatMoney(r.pagoC):'')+'" placeholder="0"></span></td>';
+    h+='<td><span class="gn-pago">$<input type="text" inputmode="numeric" data-tec="'+lpEsc(r.tec)+'" data-t="a" value="'+formatMoney(r.pagoA)+'" placeholder="0"></span></td>';
+    h+='<td style="font-weight:800;color:var(--red)">$'+formatARS(r.pago)+'<br><span style="font-size:11.5px;color:var(--muted);font-weight:600">'+r.col+' × $'+formatMoney(r.pagoC)+' + '+r.extra+' × $'+formatMoney(r.pagoA)+'</span></td></tr>';
+  });
+  var tf=tec.lista.reduce(function(a,r){return a+r.fact;},0);
+  h+='<tr style="background:var(--bg)"><td><b>TOTAL</b></td><td style="font-weight:800;text-align:center">'+tec.nTotal+'</td><td></td><td></td><td style="font-weight:800">$'+formatARS(tf)+'</td><td></td><td></td><td style="font-weight:800;color:var(--red)">$'+formatARS(tec.pagoTotal)+'</td></tr>';
+  h+='</tbody></table></div>';
+  h+='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="bp" style="width:auto;padding:10px 18px" onclick="ganGuardarPagos()">Guardar pago por servicio</button><span style="font-size:12.5px;color:var(--muted)">Arranques, cargas y visitas arrancan en $25.000 (lo que se queda el técnico; el resto es tuyo). Se aplica desde '+mesTxt+' en adelante. Si hay un aumento, cambialo en el mes en que empieza: los meses anteriores quedan con el valor viejo.</span></div>';
+  h+='<div style="font-size:12px;color:var(--muted);margin-top:8px">Servicios y facturado cuentan todo lo registrado en el mes (colocaciones, motos, arranques, cargas y visitas), igual que en Resumen.</div></div>';
+  el.innerHTML=h;
+}
+function ganGuardarPagos(){
+  var pagos={};
+  document.querySelectorAll('#ganTec input[data-tec]').forEach(function(i){
+    var t=i.getAttribute('data-tec'),n=Math.round(lpNum(i.value)||0);
+    pagos[t]=pagos[t]||{};pagos[t][i.getAttribute('data-t')]=n>0?n:0;
+  });
+  var k='ganPago_'+ganPer(ganMes,ganAnio),txt=JSON.stringify(pagos);
+  if(txt.length>200){toast('Demasiados técnicos para guardar');return;}
+  var o={};o[k]=txt;
+  apiPost('cfgSet',{cfg:o}).then(function(r){
+    if(!r||!r.ok){toast('Error: '+((r&&r.error)||''));return;}
+    ganCfg=r.cfg||ganCfg;ganRender();toast('Pago por servicio guardado desde '+NOMBRES_MES[ganMes]);
+  }).catch(function(e){toast('Error: '+e.message);});
 }
 </script>
 </body>

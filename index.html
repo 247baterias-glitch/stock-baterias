@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ç<!DOCTYPE html>
 <html>
 <head>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
@@ -351,6 +351,14 @@ h1,h2,h3,p,button,input,a{color:inherit}
 .gn-cambiar{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;cursor:pointer;margin-left:8px;vertical-align:middle;font-family:var(--sans)}
 .gn-pago{display:inline-flex;align-items:center;gap:4px;font-weight:700}
 .gn-pago input{width:110px;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:6px 8px;font-size:14px;color:var(--ink);font-family:var(--sans)}
+.gn-gastos{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:8px;margin-top:10px}
+.gn-gasto{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-md);padding:8px 10px}
+.gn-gasto .gn-gn{flex:1;min-width:0;background:transparent;border:1.5px solid var(--border);border-radius:var(--r-sm);padding:6px 8px;font-size:14px;color:var(--ink);font-family:var(--sans);font-weight:700}
+.gn-x{background:transparent;border:1px solid var(--border);color:#f87171;border-radius:8px;width:30px;height:30px;cursor:pointer;flex-shrink:0}
+.gn-click{cursor:pointer}
+.gn-final{grid-column:1/-1;text-align:center;padding:18px}
+.gn-final .v{font-size:34px}
+.gn-final .s{font-size:13px}
 .gn-mes{display:flex;align-items:center;gap:10px}
 .gn-mes b{font-size:16px;min-width:150px;text-align:center}
 .gn-mes .bs{width:auto;padding:6px 14px;font-size:18px}
@@ -1084,6 +1092,7 @@ if(!localStorage.getItem('clave'))pedirClave(false);
 </div>
 <div id="ganRes"></div>
 <div id="ganTec"></div>
+<div id="ganGastos"></div>
 <div id="ganBody"><div class="loading">Cargando...</div></div>
 </div>
 <div id="p14" class="hidden">
@@ -1503,7 +1512,7 @@ function sincronizar(){
 setInterval(sincronizar,45000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)sincronizar();});
 // ---- Aviso de versión nueva: si subiste un index.html nuevo, las otras PCs ven un cartel para actualizar ----
-var APP_VERSION='2026-12-01-n-pago-arranques';
+var APP_VERSION='2026-12-01-n-gastos';
 function revisarVersion(){
   if(location.protocol==='file:'||revisarVersion.avisado)return;
   if(Date.now()-(revisarVersion.ult||0)<120000)return;revisarVersion.ult=Date.now();
@@ -7100,7 +7109,7 @@ function ganAbrir(){
   if(ganMes===null){var h=new Date();ganMes=h.getMonth();ganAnio=h.getFullYear();}
   ganCargar();
 }
-function ganMover(d){var x=new Date(ganAnio,ganMes+d,1);ganMes=x.getMonth();ganAnio=x.getFullYear();ganCargar();}
+function ganMover(d){ganGastosEdit=null;var x=new Date(ganAnio,ganMes+d,1);ganMes=x.getMonth();ganAnio=x.getFullYear();ganCargar();}
 function ganSetIva(v){ganIva=!!v;try{localStorage.setItem('ganIva',ganIva?'1':'0');}catch(e){}ganRender();}
 function ganCargar(){
   document.getElementById('ganMesTxt').textContent=NOMBRES_MES[ganMes]+' '+ganAnio;
@@ -7111,7 +7120,8 @@ function ganCargar(){
   var pPl=plCargado?Promise.resolve():apiPost('plGet').then(function(r){if(r&&r.ok&&r.cfg){plCfg={marcas:r.cfg.marcas||{},precios:r.cfg.precios||{}};plCargado=true;}}).catch(function(){});
   var pDist=new Promise(function(res){try{plActAsegurarCargado(function(){res();});}catch(e){res();}setTimeout(res,20000);});
   var pCfg=apiPost('cfgGet').then(function(r){if(r&&r.ok)ganCfg=r.cfg||{};}).catch(function(){});
-  Promise.all([api('getHistorial',{mes:mes,anio:anio}),pPl,pDist,pCfg]).then(function(r){
+  var pAds=(typeof cargarGastoAds==='function'?cargarGastoAds():Promise.resolve());
+  Promise.all([api('getHistorial',{mes:mes,anio:anio}),pPl,pDist,pCfg,pAds]).then(function(r){
     if(mes!==ganMes||anio!==ganAnio)return;
     var h=r[0];
     if(!h||!h.ok){document.getElementById('ganBody').innerHTML='<div class="err">No se pudieron leer los servicios</div>';return;}
@@ -7170,11 +7180,16 @@ function ganRender(){
   var tec=ganTecnicos();
   res=res.replace(/<\/div>$/,'');
   res+='<div class="gn-box"><div class="k">PAGO A TÉCNICOS</div><div class="v" style="color:var(--red)">$'+formatARS(tec.pagoTotal)+'</div><div class="s">'+tec.nTotal+' servicios en el mes</div></div>';
-  var neto=tg+tec.otrosVenta-tec.pagoTotal;
-  res+='<div class="gn-box" style="border-color:rgba(52,211,153,.5)"><div class="k">RESULTADO DEL MES</div><div class="v" style="color:'+(neto>=0?'#34d399':'var(--red)')+'">$'+formatARS(neto)+'</div><div class="s">ganancia baterías + arranques/cargas/visitas ($'+formatARS(tec.otrosVenta)+') − técnicos</div></div>';
+  var ads=typeof gastoAdsMes==='function'?gastoAdsMes(ganMes,ganAnio):0;
+  var gf=ganGastosVigentes(ganMes,ganAnio),gfTot=gf.lista.reduce(function(a,g){return a+g[1];},0);
+  res+='<div class="gn-box"><div class="k">GOOGLE ADS DEL MES</div><div class="v" style="color:#7fb2ff">$'+formatARS(ads)+'</div><div class="s">El mismo gasto mensual que figura en Resumen</div></div>';
+  res+='<div class="gn-box gn-click" onclick="document.getElementById(\'ganGastos\').scrollIntoView({behavior:\'smooth\'})"><div class="k">GASTOS FIJOS</div><div class="v" style="color:var(--red)">$'+formatARS(gfTot)+'</div><div class="s">'+gf.lista.map(function(g){return lpEsc(g[0]);}).join(' · ')+'</div></div>';
+  var neto=tg+tec.otrosVenta-tec.pagoTotal-ads-gfTot;
+  res+='<div class="gn-box gn-final" style="border-color:'+(neto>=0?'rgba(52,211,153,.6)':'rgba(248,113,113,.6)')+';background:'+(neto>=0?'rgba(52,211,153,.07)':'rgba(248,113,113,.07)')+'"><div class="k">RESULTADO DEL MES (lo que te queda)</div><div class="v" style="color:'+(neto>=0?'#34d399':'var(--red)')+'">'+(neto<0?'−':'')+'$'+formatARS(Math.abs(neto))+'</div><div class="s">ganancia baterías + arranques/cargas/visitas ($'+formatARS(tec.otrosVenta)+') − técnicos − Google Ads − gastos fijos</div></div>';
   res+='</div>';
   document.getElementById('ganRes').innerHTML=(filas.length||tec.nTotal)?res:'';
   ganTecRender(tec);
+  ganGastosRender(gf);
   if(!filas.length){document.getElementById('ganBody').innerHTML='<div class="no-res">No hay baterías colocadas en '+NOMBRES_MES[ganMes]+' '+ganAnio+'</div>';return;}
   var h='';
   if(sinCosto)h+='<div class="gn-sin" style="margin:0 0 8px">&#9888; '+sinCosto+' batería'+(sinCosto===1?'':'s')+' ($'+formatARS(sinCostoVenta)+' vendidos) no están en Lista de Precios: no se cuentan en la ganancia.</div>';
@@ -7254,6 +7269,51 @@ function ganGuardarPagos(){
   apiPost('cfgSet',{cfg:o}).then(function(r){
     if(!r||!r.ok){toast('Error: '+((r&&r.error)||''));return;}
     ganCfg=r.cfg||ganCfg;ganRender();toast('Pago por servicio guardado desde '+NOMBRES_MES[ganMes]);
+  }).catch(function(e){toast('Error: '+e.message);});
+}
+
+// ---- Gastos fijos del mes (contador, sueldos, alquiler...): editables, vigentes desde el mes en que se guardan ----
+var GAN_GASTOS_DEF=[['Contador',150000],['Natacha sueldo',700000],['Alquiler depósito Agüero',150000]];
+function ganGastosVigentes(m,a){
+  var per=ganPer(m,a),best=null,bk='';
+  Object.keys(ganCfg||{}).forEach(function(k){
+    var mm=k.match(/^ganGastos_(\d{4}-\d{2})$/);if(!mm||mm[1]>per||mm[1]<bk)return;
+    try{best=JSON.parse(ganCfg[k]);bk=mm[1];}catch(e){}
+  });
+  return {lista:(best||GAN_GASTOS_DEF).map(function(g){return [String(g[0]),Number(g[1])||0];}),desde:bk};
+}
+var ganGastosEdit=null;
+function ganGastosRender(gf){
+  var el=document.getElementById('ganGastos');if(!el)return;
+  var l=ganGastosEdit||gf.lista,mesTxt=NOMBRES_MES[ganMes]+' '+ganAnio;
+  var h='<div class="mc" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="font-weight:800;font-size:16px">&#129534; Gastos fijos · '+mesTxt+'</div>';
+  h+='<div style="font-size:12.5px;color:var(--muted)">'+(gf.desde?'Vigentes desde '+NOMBRES_MES[parseInt(gf.desde.slice(5),10)-1]+' '+gf.desde.slice(0,4):'Valores iniciales (todavía no guardados)')+'</div></div>';
+  h+='<div class="gn-gastos">';
+  l.forEach(function(g,i){
+    h+='<div class="gn-gasto"><input type="text" class="gn-gn" data-i="'+i+'" value="'+lpEsc(g[0])+'" placeholder="Concepto"><span class="gn-pago">$<input type="text" inputmode="numeric" class="gn-gm" data-i="'+i+'" value="'+(g[1]?formatMoney(g[1]):'')+'" placeholder="0"></span><button class="gn-x" title="Quitar" onclick="ganGastoQuitar('+i+')">&#10005;</button></div>';
+  });
+  h+='</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="bs" style="width:auto;padding:10px 16px" onclick="ganGastoAgregar()">+ Agregar gasto</button><button class="bp" style="width:auto;padding:10px 18px" onclick="ganGastosGuardar()">Guardar gastos</button></div>';
+  h+='<div style="font-size:12.5px;color:var(--muted);margin-top:8px">Se aplican desde '+mesTxt+' en adelante. Si un gasto aumenta, cambialo en el mes en que empieza: los meses anteriores quedan con el valor viejo.</div></div>';
+  el.innerHTML=h;
+}
+function ganGastosLeerInputs(){
+  var out=[];
+  document.querySelectorAll('#ganGastos .gn-gn').forEach(function(i){
+    var k=i.getAttribute('data-i'),mi=document.querySelector('#ganGastos .gn-gm[data-i="'+k+'"]');
+    out.push([i.value.trim(),Math.round(lpNum(mi?mi.value:'')||0)]);
+  });
+  return out;
+}
+function ganGastoAgregar(){ganGastosEdit=ganGastosLeerInputs();ganGastosEdit.push(['',0]);ganGastosRender(ganGastosVigentes(ganMes,ganAnio));var ins=document.querySelectorAll('#ganGastos .gn-gn');if(ins.length)ins[ins.length-1].focus();}
+function ganGastoQuitar(i){ganGastosEdit=ganGastosLeerInputs();ganGastosEdit.splice(i,1);ganGastosRender(ganGastosVigentes(ganMes,ganAnio));}
+function ganGastosGuardar(){
+  var l=ganGastosLeerInputs().filter(function(g){return g[0]&&g[1]>0;}).map(function(g){return [g[0].slice(0,24),g[1]];});
+  var txt=JSON.stringify(l);
+  if(txt.length>200){toast('Son muchos gastos o nombres muy largos: acortá los nombres');return;}
+  var o={};o['ganGastos_'+ganPer(ganMes,ganAnio)]=txt;
+  apiPost('cfgSet',{cfg:o}).then(function(r){
+    if(!r||!r.ok){toast('Error: '+((r&&r.error)||''));return;}
+    ganCfg=r.cfg||ganCfg;ganGastosEdit=null;ganRender();toast('Gastos guardados desde '+NOMBRES_MES[ganMes]);
   }).catch(function(e){toast('Error: '+e.message);});
 }
 </script>

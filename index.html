@@ -7239,7 +7239,7 @@ function ganCargar(){
   var pDist=new Promise(function(res){try{plActAsegurarCargado(function(){res();});}catch(e){res();}setTimeout(res,20000);});
   var pCfg=apiPost('cfgGet').then(function(r){if(r&&r.ok)ganCfg=r.cfg||{};}).catch(function(){});
   var pAds=(typeof cargarGastoAds==='function'?cargarGastoAds():Promise.resolve());
-  Promise.all([api('getHistorial',{mes:mes,anio:anio}),pPl,pDist,pCfg,pAds]).then(function(r){
+  Promise.all([apiRaw('getHistorial',{mes:mes,anio:anio}),pPl,pDist,pCfg,pAds]).then(function(r){
     if(mes!==ganMes||anio!==ganAnio)return;
     var h=r[0];
     if(!h||!h.ok){document.getElementById('ganBody').innerHTML='<div class="err">No se pudieron leer los servicios</div>';return;}

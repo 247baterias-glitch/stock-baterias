@@ -7243,7 +7243,7 @@ function ganCargar(){
     if(mes!==ganMes||anio!==ganAnio)return;
     var h=r[0];
     if(!h||!h.ok){document.getElementById('ganBody').innerHTML='<div class="err">No se pudieron leer los servicios</div>';return;}
-    ganDatos=h.data||[];ganRender();
+    ganDatos=h.data||[];ganLectura=new Date();ganRender();
   }).catch(function(e){document.getElementById('ganBody').innerHTML='<div class="err">'+lpEsc(e.message)+'</div>';});
 }
 // Busca la batería del servicio en Lista de Precios y devuelve su costo con descuento
@@ -7349,7 +7349,7 @@ function ganRender(){
 }
 
 // ---- Ganancia por día: mismo cálculo que el resumen del mes, repartido por fecha ----
-var ganDiaAbiertos={};
+var ganDiaAbiertos={},ganLectura=null;
 function ganDiaToggle(f){ganDiaAbiertos[f]=!ganDiaAbiertos[f];var r=document.getElementById('ganDet_'+f),f2=document.getElementById('ganFl_'+f);if(r)r.classList.toggle('hidden',!ganDiaAbiertos[f]);if(f2)f2.innerHTML=ganDiaAbiertos[f]?'&#9660;':'&#9654;';}
 function ganDiaRender(tec){
   var el=document.getElementById('ganDia');if(!el)return;
@@ -7393,7 +7393,7 @@ function ganDiaRender(tec){
   var DS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
   function col(v){return v>=0?'#34d399':'var(--red)';}
   function money(v){return (v<0?'−':'')+'$'+formatARS(Math.abs(v));}
-  var h='<div class="mc" style="margin-bottom:12px"><div style="font-weight:800;font-size:16px;margin-bottom:4px">&#128197; Ganancia por día · '+NOMBRES_MES[ganMes]+' '+ganAnio+'</div><div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">Tocá un día para ver cada servicio con su ganancia y revisar que los datos estén bien. Los avisos &#9888; marcan lo que conviene corregir.</div>';
+  var h='<div class="mc" style="margin-bottom:12px"><div style="font-weight:800;font-size:16px;margin-bottom:4px">&#128197; Ganancia por día · '+NOMBRES_MES[ganMes]+' '+ganAnio+'</div><div style="font-size:12.5px;color:var(--muted);margin-bottom:6px">Leídos de Google: <b>'+(ganDatos||[]).length+' servicios</b> del mes'+(ganLectura?' · '+('0'+ganLectura.getHours()).slice(-2)+':'+('0'+ganLectura.getMinutes()).slice(-2):'')+' <button class="bs" style="padding:3px 10px;font-size:12px;margin-left:6px" onclick="ganCargar()">&#8635; Actualizar</button></div><div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">Tocá un día para ver cada servicio con su ganancia y revisar que los datos estén bien. Los avisos &#9888; marcan lo que conviene corregir.</div>';
   h+='<div class="twrap" style="max-height:none"><table class="ptable"><thead><tr><th>Día</th><th>Servicios</th><th style="color:var(--amber)">Vendido (baterías)</th><th style="color:#34d399">Ganancia baterías</th><th style="color:var(--red)">Técnicos</th><th style="color:#34d399">Tu parte arranques</th><th style="color:#7fb2ff">Google Ads</th><th style="color:#34d399">Ganancia del día</th></tr></thead><tbody>';
   var T={n:0,vend:0,gBat:0,tecn:0,arr:0,ads:0,res:0};
   lista.forEach(function(d){
@@ -7453,18 +7453,18 @@ function ganTecRender(tec){
   var mesTxt=NOMBRES_MES[ganMes]+' '+ganAnio,v=tec.vig;
   var h='<div class="mc" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div style="font-weight:800;font-size:16px">&#128119; Técnicos · '+mesTxt+'</div>';
   h+='<div style="font-size:12.5px;color:var(--muted)">'+(v.desde?'Pago por servicio vigente desde '+NOMBRES_MES[parseInt(v.desde.slice(5),10)-1]+' '+v.desde.slice(0,4):'Todavía no cargaste cuánto se paga por servicio')+'</div></div>';
-  h+='<div class="twrap" style="max-height:none;margin-top:10px"><table class="ptable"><thead><tr><th>Técnico</th><th>Servicios</th><th>Colocaciones</th><th>Arranques / cargas / visitas</th><th style="color:var(--amber)">Facturó</th><th>Pago por colocación</th><th>Pago por arranque / carga / visita</th><th style="color:var(--red)">A pagar</th></tr></thead><tbody>';
+  h+='<div class="twrap" style="max-height:none;margin-top:10px"><table class="ptable"><thead><tr><th>Técnico</th><th>Servicios</th><th>Colocaciones</th><th>Arranques / cargas / visitas</th><th>Pago por colocación</th><th>Pago por arranque / carga / visita</th><th style="color:var(--red)">A pagar</th></tr></thead><tbody>';
   tec.lista.forEach(function(r){
-    h+='<tr><td><b>'+lpEsc(r.tec)+'</b></td><td style="font-weight:800;text-align:center">'+r.n+'</td><td style="text-align:center">'+r.col+'</td><td style="text-align:center">'+r.extra+'</td><td style="font-weight:700">$'+formatARS(r.fact)+'</td>';
+    h+='<tr><td><b>'+lpEsc(r.tec)+'</b></td><td style="font-weight:800;text-align:center">'+r.n+'</td><td style="text-align:center">'+r.col+'</td><td style="text-align:center">'+r.extra+'</td>';
     h+='<td><span class="gn-pago">$<input type="text" inputmode="numeric" data-tec="'+lpEsc(r.tec)+'" data-t="c" value="'+(r.pagoC?formatMoney(r.pagoC):'')+'" placeholder="0"></span></td>';
     h+='<td><span class="gn-pago">$<input type="text" inputmode="numeric" data-tec="'+lpEsc(r.tec)+'" data-t="a" value="'+(r.full?'todo':formatMoney(r.pagoA))+'" placeholder="0"></span></td>';
     h+='<td style="font-weight:800;color:var(--red)">$'+formatARS(r.pago)+'<br><span style="font-size:11.5px;color:var(--muted);font-weight:600">'+r.col+' × $'+formatMoney(r.pagoC)+' + '+(r.full?'arranques completos':r.extra+' × $'+formatMoney(r.pagoA))+'</span></td></tr>';
   });
   var tf=tec.lista.reduce(function(a,r){return a+r.fact;},0);
-  h+='<tr style="background:var(--bg)"><td><b>TOTAL</b></td><td style="font-weight:800;text-align:center">'+tec.nTotal+'</td><td></td><td></td><td style="font-weight:800">$'+formatARS(tf)+'</td><td></td><td></td><td style="font-weight:800;color:var(--red)">$'+formatARS(tec.pagoTotal)+'</td></tr>';
+  h+='<tr style="background:var(--bg)"><td><b>TOTAL</b></td><td style="font-weight:800;text-align:center">'+tec.nTotal+'</td><td></td><td></td><td></td><td></td><td style="font-weight:800;color:var(--red)">$'+formatARS(tec.pagoTotal)+'</td></tr>';
   h+='</tbody></table></div>';
   h+='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="bp" style="width:auto;padding:10px 18px" onclick="ganGuardarPagos()">Guardar pago por servicio</button><span style="font-size:12.5px;color:var(--muted)">Arranques, cargas y visitas: al técnico se le pagan $25.000 y el excedente es tuyo. Los que hacés vos (Mateo) o el depósito van en $0. Se aplica desde '+mesTxt+' en adelante. Si hay un aumento, cambialo en el mes en que empieza: los meses anteriores quedan con el valor viejo.</span></div>';
-  h+='<div style="font-size:12px;color:var(--muted);margin-top:8px">Servicios y facturado cuentan todo lo registrado en el mes (colocaciones, motos, arranques, cargas y visitas), igual que en Resumen.</div></div>';
+  h+='<div style="font-size:12px;color:var(--muted);margin-top:8px">Los servicios cuentan todo lo registrado en el mes (colocaciones, motos, arranques, cargas y visitas), igual que en Resumen.</div></div>';
   el.innerHTML=h;
 }
 function ganGuardarPagos(){

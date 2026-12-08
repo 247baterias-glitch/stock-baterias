@@ -1099,6 +1099,7 @@ if(!localStorage.getItem('clave'))pedirClave(false);
 <label class="gn-iva"><input type="checkbox" id="ganIva" onchange="ganSetIva(this.checked)"> Sumar IVA (21%) al costo</label>
 </div>
 <div id="ganRes"></div>
+<div id="ganDia"></div>
 <div id="ganTec"></div>
 <div id="ganGastos"></div>
 <div id="ganBody"><div class="loading">Cargando...</div></div>
@@ -7301,6 +7302,7 @@ function ganRender(){
   res+='</div>';
   document.getElementById('ganRes').innerHTML=(filas.length||tec.nTotal)?res:'';
   ganTecRender(tec);
+  ganDiaRender(tec);
   ganGastosRender(gf);
   if(!filas.length){document.getElementById('ganBody').innerHTML='<div class="no-res">No hay baterías colocadas en '+NOMBRES_MES[ganMes]+' '+ganAnio+'</div>';return;}
   var h='';
@@ -7320,6 +7322,50 @@ function ganRender(){
   document.getElementById('ganBody').innerHTML=h;
 }
 
+// ---- Ganancia por día: mismo cálculo que el resumen del mes, repartido por fecha ----
+function ganDiaRender(tec){
+  var el=document.getElementById('ganDia');if(!el)return;
+  var pg={};tec.lista.forEach(function(r){pg[r.tec]={c:r.pagoC,a:r.pagoA,full:r.full};});
+  var dias={},cache={};
+  function dia(f){return dias[f]||(dias[f]={f:f,n:0,vend:0,gBat:0,tecn:0,arr:0,ads:0,sinCosto:0});}
+  (ganDatos||[]).forEach(function(s){
+    var f=String(s.fecha||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(f))return;
+    var d=dia(f),monto=parseFloat(String(s.precio||'').replace(/[^0-9.-]/g,''))||0;
+    var tn=s.tecnico||'Sin dato',p=pg[tn]||{c:0,a:0},modelo=String(s.modelo_bateria||'').trim();
+    d.n++;
+    if(GAN_SIN_BAT[modelo]){var pa=p.full?monto:p.a;d.tecn+=pa;d.arr+=monto-pa;return;}
+    d.tecn+=p.c;
+    if(!modelo||(typeof esServMoto==='function'&&esServMoto(s)))return;
+    var st=(typeof datos!=='undefined'?datos:[]).filter(function(x){return String(x.codigo||'').trim().toUpperCase()===modelo.toUpperCase();})[0];
+    if(!(modelo in cache))cache[modelo]=ganCostoDe(modelo,(st&&st.marca)||'');
+    var c=cache[modelo];
+    if(!c){d.sinCosto++;return;}
+    d.vend+=monto;d.gBat+=monto-(ganIva?c.costo*1.21:c.costo);
+  });
+  var pref=ganAnio+'-'+String(ganMes+1).padStart(2,'0')+'-';
+  Object.keys(GASTO_ADS||{}).forEach(function(f){
+    if(f.indexOf(pref)!==0)return;
+    var v=parseFloat(String(GASTO_ADS[f]||'').replace(/[^0-9.-]/g,''))||0;
+    if(v)dia(f).ads+=v;
+  });
+  var lista=Object.keys(dias).sort().reverse().map(function(k){var d=dias[k];d.res=d.gBat-d.tecn+d.arr-d.ads;return d;});
+  if(!lista.length){el.innerHTML='';return;}
+  var DS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  function col(v){return v>=0?'#34d399':'var(--red)';}
+  function money(v){return (v<0?'−':'')+'$'+formatARS(Math.abs(v));}
+  var h='<div class="mc" style="margin-bottom:12px"><div style="font-weight:800;font-size:16px;margin-bottom:10px">&#128197; Ganancia por día · '+NOMBRES_MES[ganMes]+' '+ganAnio+'</div>';
+  h+='<div class="twrap" style="max-height:none"><table class="ptable"><thead><tr><th>Día</th><th>Servicios</th><th style="color:var(--amber)">Vendido (baterías)</th><th style="color:#34d399">Ganancia baterías</th><th style="color:var(--red)">Técnicos</th><th style="color:#34d399">Tu parte arranques</th><th style="color:#7fb2ff">Google Ads</th><th style="color:#34d399">Ganancia del día</th></tr></thead><tbody>';
+  var T={n:0,vend:0,gBat:0,tecn:0,arr:0,ads:0,res:0};
+  lista.forEach(function(d){
+    var p=d.f.split('-'),dt=new Date(+p[0],+p[1]-1,+p[2]);
+    Object.keys(T).forEach(function(k){T[k]+=d[k];});
+    h+='<tr><td style="white-space:nowrap"><b>'+DS[dt.getDay()]+' '+p[2]+'/'+p[1]+'</b></td><td style="text-align:center;font-weight:700">'+d.n+'</td><td>$'+formatARS(d.vend)+'</td><td style="color:'+col(d.gBat)+'">'+money(d.gBat)+(d.sinCosto?'<br><span class="gn-sin">'+d.sinCosto+' sin costo</span>':'')+'</td><td style="color:var(--red)">'+(d.tecn?'$'+formatARS(d.tecn):'-')+'</td><td>'+(d.arr?money(d.arr):'-')+'</td><td style="color:#7fb2ff">'+(d.ads?'$'+formatARS(d.ads):'-')+'</td><td style="font-weight:800;color:'+col(d.res)+'">'+money(d.res)+'</td></tr>';
+  });
+  h+='<tr style="background:var(--bg)"><td><b>TOTAL</b></td><td style="text-align:center;font-weight:800">'+T.n+'</td><td style="font-weight:800">$'+formatARS(T.vend)+'</td><td style="font-weight:800;color:'+col(T.gBat)+'">'+money(T.gBat)+'</td><td style="font-weight:800;color:var(--red)">$'+formatARS(T.tecn)+'</td><td style="font-weight:800">'+money(T.arr)+'</td><td style="font-weight:800;color:#7fb2ff">$'+formatARS(T.ads)+'</td><td style="font-weight:800;color:'+col(T.res)+'">'+money(T.res)+'</td></tr>';
+  h+='</tbody></table></div>';
+  h+='<div style="font-size:12px;color:var(--muted);margin-top:8px">Ganancia del día = ganancia de baterías − pago a técnicos + tu parte de arranques/cargas/visitas − Google Ads de ese día. Los gastos fijos son mensuales, por eso no se reparten por día (el total de esta tabla es el resultado del mes antes de gastos fijos). El costo es el de hoy en Lista de Precios.</div></div>';
+  el.innerHTML=h;
+}
 // ---- Técnicos: servicios (igual que Resumen), facturado y pago por servicio editable por mes ----
 function ganPer(m,a){return a+'-'+String(m+1).padStart(2,'0');}
 // pago vigente en un mes = el último cargado en ese mes o antes (los aumentos no cambian meses anteriores)
@@ -7335,9 +7381,9 @@ function ganTecnicos(){
   var por={},nTotal=0,otrosVenta=0,vig=ganPagoVigente(ganMes,ganAnio);
   (ganDatos||[]).forEach(function(s){
     var t=s.tecnico||'Sin dato',monto=parseFloat(String(s.precio||'').replace(/[^0-9.-]/g,''))||0;
-    var r=por[t]||(por[t]={tec:t,n:0,fact:0,col:0,extra:0});
+    var r=por[t]||(por[t]={tec:t,n:0,fact:0,col:0,extra:0,extraVenta:0});
     r.n++;r.fact+=monto;nTotal++;
-    if(GAN_SIN_BAT[s.modelo_bateria]){r.extra++;otrosVenta+=monto;}else r.col++;
+    if(GAN_SIN_BAT[s.modelo_bateria]){r.extra++;r.extraVenta+=monto;otrosVenta+=monto;}else r.col++;
   });
   // pago por tipo: c = por colocación, a = por arranque/carga/visita (antes se guardaba un solo número = colocación)
   var lista=Object.keys(por).map(function(k){
@@ -7345,8 +7391,9 @@ function ganTecnicos(){
     if(typeof v!=='object'||v===null)v={c:Number(v)||0};
     var esDueno=/^(mateo|deposito|depósito|sin dato)$/i.test(String(k).trim());
     r.pagoC=Number(v.c)||0;r.pagoA=v.a!==undefined?(Number(v.a)||0):(esDueno?0:25000);r.pagoADef=v.a===undefined;
-    r.pagoCol=r.pagoC*r.col;r.pagoArr=r.pagoA*r.extra;
-    r.pago=r.pagoC*r.col+r.pagoA*r.extra;
+    r.full=!!v.af;if(r.full){r.pagoA=0;r.pagoADef=false;}
+    r.pagoCol=r.pagoC*r.col;r.pagoArr=r.full?r.extraVenta:r.pagoA*r.extra;
+    r.pago=r.pagoCol+r.pagoArr;
     return r;
   });
   lista.sort(function(a,b){return b.n-a.n;});
@@ -7362,21 +7409,23 @@ function ganTecRender(tec){
   tec.lista.forEach(function(r){
     h+='<tr><td><b>'+lpEsc(r.tec)+'</b></td><td style="font-weight:800;text-align:center">'+r.n+'</td><td style="text-align:center">'+r.col+'</td><td style="text-align:center">'+r.extra+'</td><td style="font-weight:700">$'+formatARS(r.fact)+'</td>';
     h+='<td><span class="gn-pago">$<input type="text" inputmode="numeric" data-tec="'+lpEsc(r.tec)+'" data-t="c" value="'+(r.pagoC?formatMoney(r.pagoC):'')+'" placeholder="0"></span></td>';
-    h+='<td><span class="gn-pago">$<input type="text" inputmode="numeric" data-tec="'+lpEsc(r.tec)+'" data-t="a" value="'+formatMoney(r.pagoA)+'" placeholder="0"></span></td>';
-    h+='<td style="font-weight:800;color:var(--red)">$'+formatARS(r.pago)+'<br><span style="font-size:11.5px;color:var(--muted);font-weight:600">'+r.col+' × $'+formatMoney(r.pagoC)+' + '+r.extra+' × $'+formatMoney(r.pagoA)+'</span></td></tr>';
+    h+='<td><span class="gn-pago">$<input type="text" inputmode="numeric" data-tec="'+lpEsc(r.tec)+'" data-t="a" value="'+(r.full?'todo':formatMoney(r.pagoA))+'" placeholder="0"></span></td>';
+    h+='<td style="font-weight:800;color:var(--red)">$'+formatARS(r.pago)+'<br><span style="font-size:11.5px;color:var(--muted);font-weight:600">'+r.col+' × $'+formatMoney(r.pagoC)+' + '+(r.full?'arranques completos':r.extra+' × $'+formatMoney(r.pagoA))+'</span></td></tr>';
   });
   var tf=tec.lista.reduce(function(a,r){return a+r.fact;},0);
   h+='<tr style="background:var(--bg)"><td><b>TOTAL</b></td><td style="font-weight:800;text-align:center">'+tec.nTotal+'</td><td></td><td></td><td style="font-weight:800">$'+formatARS(tf)+'</td><td></td><td></td><td style="font-weight:800;color:var(--red)">$'+formatARS(tec.pagoTotal)+'</td></tr>';
   h+='</tbody></table></div>';
-  h+='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="bp" style="width:auto;padding:10px 18px" onclick="ganGuardarPagos()">Guardar pago por servicio</button><span style="font-size:12.5px;color:var(--muted)">Arranques, cargas y visitas: al técnico se le pagan $25.000 y el excedente es tuyo. Los que hacés vos (Mateo) o el depósito van en $0. Se aplica desde '+mesTxt+' en adelante. Si hay un aumento, cambialo en el mes en que empieza: los meses anteriores quedan con el valor viejo.</span></div>';
+  h+='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="bp" style="width:auto;padding:10px 18px" onclick="ganGuardarPagos()">Guardar pago por servicio</button><span style="font-size:12.5px;color:var(--muted)">Arranques, cargas y visitas: al técnico se le pagan $25.000 y el excedente es tuyo. Si un técnico se queda con el arranque completo, escribí <b>todo</b> en su casilla. Los que hacés vos (Mateo) o el depósito van en $0. Se aplica desde '+mesTxt+' en adelante. Si hay un aumento, cambialo en el mes en que empieza: los meses anteriores quedan con el valor viejo.</span></div>';
   h+='<div style="font-size:12px;color:var(--muted);margin-top:8px">Servicios y facturado cuentan todo lo registrado en el mes (colocaciones, motos, arranques, cargas y visitas), igual que en Resumen.</div></div>';
   el.innerHTML=h;
 }
 function ganGuardarPagos(){
   var pagos={};
   document.querySelectorAll('#ganTec input[data-tec]').forEach(function(i){
-    var t=i.getAttribute('data-tec'),n=Math.round(lpNum(i.value)||0);
-    pagos[t]=pagos[t]||{};pagos[t][i.getAttribute('data-t')]=n>0?n:0;
+    var t=i.getAttribute('data-tec'),tp=i.getAttribute('data-t'),n=Math.round(lpNum(i.value)||0);
+    pagos[t]=pagos[t]||{};
+    if(tp==='a'&&/^\s*(todo|completo|100\s*%?)\s*$/i.test(i.value)){pagos[t].a=0;pagos[t].af=1;return;}
+    pagos[t][tp]=n>0?n:0;
   });
   var k='ganPago_'+ganPer(ganMes,ganAnio),txt=JSON.stringify(pagos);
   if(txt.length>200){toast('Demasiados técnicos para guardar');return;}

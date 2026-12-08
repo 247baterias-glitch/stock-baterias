@@ -835,7 +835,7 @@ if(!localStorage.getItem('clave'))pedirClave(false);
 </div>
 <div id="p4" class="hidden">
 <button class="back" onclick="volverInicio()">&#8592; Volver</button>
-<div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button id="plTabOrdBtn" class="bs" style="padding:4px 10px;font-size:12px" onclick="plToggleOrdenTabs()">↕ Ordenar marcas</button></div>
+<div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px"><button id="plFilaOrdBtn" class="bs" style="padding:4px 10px;font-size:12px" onclick="plToggleOrdenFilas()">↕ Ordenar filas</button><button id="plTabOrdBtn" class="bs" style="padding:4px 10px;font-size:12px" onclick="plToggleOrdenTabs()">↕ Ordenar marcas</button></div>
 <div class="ptabs" id="plTabs"></div>
 <div class="mc" id="plCtrl" style="margin-bottom:12px"></div>
 <div class="sbox"><input type="text" id="busP" placeholder="Buscar modelo..." oninput="filtrarPrecios()"/></div>
@@ -1538,7 +1538,7 @@ var nomHojaOk=null,nomCargando=null,nomMigrado=false;
 function nomConstruir(filas){
   var hoja={};(filas||[]).forEach(function(f){hoja[f.campo]=hoja[f.campo]||{};hoja[f.campo][f.clave]={v:f.valor,t:f.t||0};});
   var L=ledgerTodo(),pend=[],res={};
-  ['plNombres','plOcultos','motoNombres','distOrden','marcaOrden','plTabOrden','plBusqOc'].forEach(function(c){
+  ['plNombres','plOcultos','motoNombres','distOrden','marcaOrden','plTabOrden','plBusqOc','plFilaOrden'].forEach(function(c){
     var m={},h=hoja[c]||{},l=L[c]||{};
     Object.keys(h).forEach(function(k){if(h[k].v)m[k]=h[k].v;});
     Object.keys(l).forEach(function(k){var e=l[k];if(!h[k]||e.t>h[k].t){if(e.v===null||e.v==='')delete m[k];else m[k]=e.v;pend.push({campo:c,clave:k,valor:e.v===null?'':String(e.v),t:e.t});}});
@@ -1560,6 +1560,7 @@ function nomAplicar(res){
   if(res.plTabOrden&&res.plTabOrden.global){
     try{plAplicarOrdenTabs(JSON.parse(res.plTabOrden.global));if(visible('p4'))plRenderTabs();}catch(e){}
   }
+  plFilaOrden={};Object.keys(res.plFilaOrden||{}).forEach(function(k){try{plFilaOrden[k]=JSON.parse(res.plFilaOrden[k]);}catch(e){}});
   if(plNomEdit===null&&visible('p4'))filtrarPrecios();
   if(motoNomEdit===null&&visible('p9')&&motoTabActual<=3)filtrarMoto();
   if(visible('p5'))buscarVehiculo();
@@ -3097,6 +3098,37 @@ function plNomGuardar(k,orig){
     toast('Quedó guardado en esta PC; Google no respondió ('+e.message+'). Se sube solo la próxima vez.');
   });
 }
+// ---- Orden de las filas de cada marca en Lista de Precios (se mueven con las flechas y queda guardado) ----
+var plFilaOrden={},plFilaOrdenEditando=false;
+function plOrdenIdx(lista){
+  var ord=plFilaOrden[plMarca()]||[],pos={};
+  ord.forEach(function(k,j){pos[k]=j;});
+  var idx=lista.map(function(x,i){return i;});
+  idx.sort(function(a,b){
+    var pa=pos[String(lista[a].m).trim()],pb=pos[String(lista[b].m).trim()];
+    pa=pa===undefined?1e6+a:pa;pb=pb===undefined?1e6+b:pb;
+    return pa-pb;
+  });
+  return idx;
+}
+function plToggleOrdenFilas(){
+  plFilaOrdenEditando=!plFilaOrdenEditando;
+  var b=document.getElementById('plFilaOrdBtn');if(b)b.textContent=plFilaOrdenEditando?'✓ Listo':'↕ Ordenar filas';
+  filtrarPrecios();
+}
+function plMoverFila(i,dir){
+  if(document.getElementById('busP').value.trim()){toast('Borrá la búsqueda para poder ordenar');return;}
+  var lista=plLista(),idx=plOrdenIdx(lista);
+  var vis=idx.filter(function(j){return plVerOc||!plOc[plKey(lista[j])];});
+  var p=vis.indexOf(i),q=p+dir;
+  if(p<0||q<0||q>=vis.length)return;
+  var t=vis[p];vis[p]=vis[q];vis[q]=t;
+  var n=0,nuevo=idx.map(function(j){return (plVerOc||!plOc[plKey(lista[j])])?vis[n++]:j;});
+  var m=plMarca();
+  plFilaOrden[m]=nuevo.map(function(j){return String(lista[j].m).trim();});
+  filtrarPrecios();
+  nomGuardarUno('plFilaOrden',m,JSON.stringify(plFilaOrden[m]),'Orden guardado');
+}
 function filtrarPrecios(){
   var b=document.getElementById('busP').value.toLowerCase(),marcaAct=plMarca();
   if(plRefDist(marcaAct)&&!plActItems){
@@ -3118,7 +3150,8 @@ function filtrarPrecios(){
   var nOc=lista.filter(function(x){return plOc[plKey(x)];}).length,bar=document.getElementById('plOcBar');
   if(bar){bar.classList.toggle('hidden',!nOc&&!plVerOc);bar.innerHTML=nOc?(plVerOc?'Mostrando también las <b>'+nOc+'</b> ocultas de '+lpEsc(plMarca())+' <button onclick="plVerOcultas(false)">Esconderlas</button>':'<b>'+nOc+'</b> modelo'+(nOc===1?'':'s')+' de '+lpEsc(plMarca())+' oculto'+(nOc===1?'':'s')+' porque no se venden <button onclick="plVerOcultas(true)">Ver ocultas</button>'):'';}
   var h='';
-  lista.forEach(function(x,i){
+  plOrdenIdx(lista).forEach(function(i){
+    var x=lista[i];
     if(x.m.toLowerCase().indexOf(b)===-1&&plNombre(x).toLowerCase().indexOf(b)===-1)return;
     if(plOc[plKey(x)]&&!plVerOc)return;
     var si=getStockInfo(x.m);
@@ -3126,6 +3159,7 @@ function filtrarPrecios(){
     var cls=si&&si.total>0?'stk-ok':'stk-no';
     var esEFB=x.m.indexOf('EFB')!==-1||x.m.indexOf('72LD')!==-1;
     var badge=esEFB?'<span style="background:#e1f5ea;color:#15803d;font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;margin-left:6px">EFB (START STOP)</span>':'';
+    if(plFilaOrdenEditando)badge+='<span style="white-space:nowrap;margin-left:8px"><button class="bs" style="padding:2px 8px;font-size:13px" title="Subir" onclick="plMoverFila('+i+',-1)">&#9650;</button> <button class="bs" style="padding:2px 8px;font-size:13px" title="Bajar" onclick="plMoverFila('+i+',1)">&#9660;</button></span>';
     var k=plKey(x),corr=plCfg.precios[k]!==undefined;
     var precio=corr?plCfg.precios[k]:plNum(x.l);
     // Modelos que en la lista original tenían una venta distinta al margen general conservan esa diferencia

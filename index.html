@@ -600,6 +600,7 @@ a.card{text-decoration:none;color:inherit;box-sizing:border-box}
 /* Colores de cada marca en Lista de Precios */
 #p4 #tab1{color:#fff}#p4 #tab1.active{color:#fff;background:rgba(255,214,10,.16);box-shadow:inset 0 -3px 0 #ffd60a}
 #p4 #tab2{color:#fff}#p4 #tab2.active{color:#fff;background:rgba(239,68,68,.16);box-shadow:inset 0 -3px 0 #ef4444}
+#p4 #tab9{color:#fff}#p4 #tab9.active{color:#fff;background:rgba(16,185,129,.16);box-shadow:inset 0 -3px 0 #10b981}
 #p4 #tab8{color:#fff}#p4 #tab8.active{color:#fff;background:rgba(163,169,176,.16);box-shadow:inset 0 -3px 0 #a3a9b0}
 #p4 #tab3{color:#fff}#p4 #tab3.active{color:#fff;background:rgba(251,140,30,.16);box-shadow:inset 0 -3px 0 #fb8c1e}
 #p4 #tab6{color:#fff}#p4 #tab6.active{color:#fff;background:rgba(253,186,116,.16);box-shadow:inset 0 -3px 0 #fdba74}
@@ -985,7 +986,7 @@ if(!localStorage.getItem('clave'))pedirClave(false);
 <div id="lpErr"></div>
 <div class="mc lp-info" id="lpInfo"></div>
 <div class="mc" style="margin-bottom:12px">
-<div class="lp-margen" style="margin-bottom:12px"><span>Marca de la lista que vas a subir</span><input type="text" id="lpMarcaSubir" list="lpMarcasDL" placeholder="Detectar sola" style="width:170px;text-transform:uppercase"/><datalist id="lpMarcasDL"><option value="WILLARD"><option value="MOURA"><option value="SERMAT"><option value="VARTA"><option value="BARI"><option value="VOLTA"><option value="HERBO"><option value="BOSCH"><option value="MEGABAT"><option value="ACDELCO"></datalist><span style="font-size:12px;color:var(--muted)">Completala solo si la lista no dice la marca</span></div>
+<div class="lp-margen" style="margin-bottom:12px"><span>Marca de la lista que vas a subir</span><input type="text" id="lpMarcaSubir" list="lpMarcasDL" placeholder="Detectar sola" style="width:170px;text-transform:uppercase"/><datalist id="lpMarcasDL"><option value="WILLARD"><option value="MOURA"><option value="SERMAT"><option value="VARTA"><option value="BARI"><option value="PRESTOLITE"><option value="VOLTA"><option value="HERBO"><option value="BOSCH"><option value="MEGABAT"><option value="ACDELCO"></datalist><span style="font-size:12px;color:var(--muted)">Completala solo si la lista no dice la marca</span></div>
 <div class="lp-tools">
 <button class="bp" onclick="lpElegirArchivo('agregar')">+ Subir lista</button>
 <button class="bs" onclick="lpElegirArchivo('reemplazar')">&#8635; Reemplazar lista</button>
@@ -1745,6 +1746,16 @@ var PHERBO=[
 var PBARI=[
 {m:'Bari 65 12x65',l:'$65.000,00',p:'$120.000,00'},
 {m:'Bari 24kd 12x75 Cajon Largo',l:'$75.000,00',p:'$130.000,00'}
+];
+// PRESTOLITE: modelos sin precio de lista; el precio se carga a mano en Lista de Precios (o se elige un distribuidor de referencia)
+var PPRESTOLITE=[
+{m:'Prestolite 12x45',l:'',p:''},
+{m:'Prestolite 12x55',l:'',p:''},
+{m:'Prestolite 12x65',l:'',p:''},
+{m:'Prestolite 12x75',l:'',p:''},
+{m:'Prestolite 12x85',l:'',p:''},
+{m:'Prestolite 12x85 EFB START STOP',l:'',p:''},
+{m:'Prestolite 12x75 EFB START STOP',l:'',p:''}
 ];
 var PVOLTA=[
 {m:'VOLTA 12X65',l:'$57.519,33',p:'$117.519,33'},
@@ -2712,12 +2723,12 @@ function cambiarGTab(n){
   if(n===1)cargarGarantias();
 }
 // ---- Lista de Precios: margen ($) y % por marca, precio corregible por modelo ----
-var PL_TABS=['Moura','Willard / UB','Sermat','Herbo','Bari','Volta','Bosch','Varta'];
+var PL_TABS=['Moura','Willard / UB','Sermat','Herbo','Bari','Volta','Bosch','Varta','Prestolite'];
 // Marcas que se compran siempre facturadas: la venta se calcula sobre el costo CON IVA
 var PL_FACTURADO={'Varta':'Dimac vende todo facturado'};
 // ---- Orden visual de las pestañas de marca (no cambia a qué marca corresponde cada tab, solo el orden en pantalla) ----
 // Se sincroniza entre las 3 PCs igual que el orden de distribuidores / marcas en Listas de Distribuidores.
-var PL_TAB_ORDEN=['Moura','Willard / UB','Varta','Sermat','Volta','Bosch','Bari','Herbo'];
+var PL_TAB_ORDEN=['Moura','Willard / UB','Varta','Sermat','Volta','Bosch','Bari','Herbo','Prestolite'];
 var plTabOrdenEditando=false;
 function plTabNum(marca){return PL_TABS.indexOf(marca)+1;}
 function plAplicarOrdenTabs(orden){
@@ -2759,9 +2770,9 @@ function plToggleOfrecer(){
 }
 var plCfg={marcas:{},precios:{}},plCargado=false;
 // Nombre normalizado (el mismo que usan las Listas de Distribuidores) de cada marca de Lista de Precios
-var PL_MARCA_NORM={'Moura':'MOURA','Willard / UB':'WILLARD','Sermat':'SERMAT','Herbo':'HERBO','Bari':'BARI','Volta':'VOLTA','Bosch':'BOSCH','Varta':'VARTA'};
+var PL_MARCA_NORM={'Moura':'MOURA','Willard / UB':'WILLARD','Sermat':'SERMAT','Herbo':'HERBO','Bari':'BARI','Volta':'VOLTA','Bosch':'BOSCH','Varta':'VARTA','Prestolite':'PRESTOLITE'};
 // Catálogo fijo por marca: se usa solo si esa marca NO tiene un "distribuidor de referencia" elegido
-var PL_MARCA_LISTA={'Moura':PMOURA,'Willard / UB':PUB,'Sermat':PSERMAT,'Herbo':PHERBO,'Bari':PBARI,'Volta':PVOLTA,'Bosch':PBOSCH,'Varta':PVARTA};
+var PL_MARCA_LISTA={'Moura':PMOURA,'Willard / UB':PUB,'Sermat':PSERMAT,'Herbo':PHERBO,'Bari':PBARI,'Volta':PVOLTA,'Bosch':PBOSCH,'Varta':PVARTA,'Prestolite':PPRESTOLITE};
 // ---- Distribuidor de referencia por marca ----
 // Si una marca tiene elegido un distribuidor, su "Lista de Precios" sale en vivo de lo que subiste en
 // "Listas de Distribuidores" para ese distribuidor (mismos modelos, mismo precio, mismo descuento), en vez
@@ -6698,7 +6709,7 @@ function lpRenderArchivos(){
   el.innerHTML=h+'</div>';
 }
 // Unifica nombres de marca entre distribuidores (VOL = VOLTA, UB = WILLARD, etc.)
-var LP_MARCAS_ALIAS={'VOL':'VOLTA','VOLTA':'VOLTA','UB':'WILLARD','WILL':'WILLARD','WILLARD':'WILLARD','MOURA':'MOURA','SERMAT':'SERMAT','HERBO':'HERBO','BARI':'BARI','BOSCH':'BOSCH','VARTA':'VARTA','MEGABAT':'MEGABAT','MEGA':'MEGABAT','DYNASTY':'DYNASTY','DYN':'DYNASTY','DYC':'DYNASTY'};
+var LP_MARCAS_ALIAS={'VOL':'VOLTA','VOLTA':'VOLTA','UB':'WILLARD','WILL':'WILLARD','WILLARD':'WILLARD','MOURA':'MOURA','SERMAT':'SERMAT','HERBO':'HERBO','BARI':'BARI','PRESTOLITE':'PRESTOLITE','BOSCH':'BOSCH','VARTA':'VARTA','MEGABAT':'MEGABAT','MEGA':'MEGABAT','DYNASTY':'DYNASTY','DYN':'DYNASTY','DYC':'DYNASTY'};
 // Unifica como escribe cada distribuidor algunos modelos: "DYC 045" = "DYN45"
 function lpNormModelo(m){
   return String(m||'').replace(/^\s*DY[CN][\s-]*0*(\d+)/i,function(_,n){return 'DYN'+n;});

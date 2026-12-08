@@ -2801,9 +2801,20 @@ function plListaDist(marca){
   out.sort(function(a,b){return a.m.localeCompare(b.m,'es',{numeric:true});});
   return out;
 }
+// Código "pelado" de un modelo (sin el prefijo M / MF / MSA / ME / MA) para saber si dos nombres son la misma batería
+function plCore(m){return String(m||'').trim().toUpperCase().split(/\s+/)[0].replace(/^(MSA|MF|ME|MA|M)/,'');}
 function plListaMarca(marca){
   var din=plListaDist(marca);
-  if(din)return din;
+  if(din){
+    // Las EFB / START STOP del catálogo fijo que no vienen en la lista del distribuidor se siguen mostrando (precio del catálogo: corregilo con el lápiz si cambió)
+    if(din.length){
+      var have={};din.forEach(function(x){have[plCore(x.m)]=1;});
+      (PL_MARCA_LISTA[marca]||[]).forEach(function(c){
+        if(/EFB|START/i.test(c.m)&&plNum(c.l)>0&&!have[plCore(c.m)]){have[plCore(c.m)]=1;din.push({m:c.m,l:c.l,p:c.p});}
+      });
+    }
+    return din;
+  }
   return PL_MARCA_LISTA[marca]||[];
 }
 function plLista(){return plListaMarca(plMarca());}

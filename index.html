@@ -7250,10 +7250,26 @@ function ganCargar(){
 var GAN_SIN_BAT={'Arranque':1,'Carga de bateria':1,'Visita tecnica':1};
 // Costo cargado a mano en N para modelos que no están en Lista de Precios (tiene prioridad)
 function ganCostoKey(modelo){return ('ganCosto_'+String(modelo||'').trim().toUpperCase()).slice(0,40);}
+// Costo de una batería de moto: sale de las listas de Bosch / High Power / Yuasa (columna Costo de "Baterías Moto")
+function ganCostoMoto(modelo){
+  var nom=String(modelo||'').replace(/^MOTO\s+/i,'').trim().toUpperCase();if(!nom)return null;
+  var listas=[['Bosch',PBOSCH_MOTO],['High Power',PHIGHPOWER_MOTO],['Yuasa',PYUASA_MOTO]];
+  for(var i=0;i<listas.length;i++){
+    var mk=listas[i][0],L=listas[i][1];
+    for(var j=0;j<L.length;j++){
+      var x=L[j];
+      if(String(x.m).trim().toUpperCase()!==nom&&String(motoNombre(mk,x.m)).trim().toUpperCase()!==nom)continue;
+      var c=plNum(x.c);
+      if(c>0)return {costo:c,marca:mk+' (moto)'};
+    }
+  }
+  return null;
+}
 function ganCostoDe(modelo,marcaStock){
   var cod=String(modelo||'').trim().toUpperCase();if(!cod)return null;
   var man=Number((ganCfg||{})[ganCostoKey(cod)]);
   if(man>0)return {costo:man,marca:'',manual:true};
+  var mt=ganCostoMoto(cod);if(mt)return mt;
   var marcas=Object.keys(PL_MARCA_LISTA);
   var mnStock=marcaStock?lpMarcaNorm(marcaStock,cod):'';
   // primero la marca del stock, después el resto
@@ -7276,7 +7292,6 @@ function ganRender(){
   ganDatos.forEach(function(s){
     var modelo=String(s.modelo_bateria||'').trim();
     if(!modelo||GAN_SIN_BAT[modelo])return;
-    if(typeof esServMoto==='function'&&esServMoto(s))return;
     var venta=parseFloat(String(s.precio||'').replace(/[^0-9.-]/g,''))||0;
     var st=(typeof datos!=='undefined'?datos:[]).filter(function(d){return String(d.codigo||'').trim().toUpperCase()===modelo.toUpperCase();})[0];
     var r=por[modelo]||(por[modelo]={modelo:modelo,nombre:(st&&st.nombre)||modelo,marca:(st&&st.marca)||'',n:0,venta:0,sinPrecio:0});
@@ -7355,7 +7370,8 @@ function ganDiaRender(tec){
       return;
     }
     d.tecn+=p.c;it.tecn=p.c;it.net=-p.c;
-    if(!modelo||(typeof esServMoto==='function'&&esServMoto(s))){it.tipo='moto';it.av.push('no cuenta en la ganancia de baterías');return;}
+    if(!modelo){it.av.push('sin batería registrada');return;}
+    if(typeof esServMoto==='function'&&esServMoto(s))it.tipo='moto';
     var st=(typeof datos!=='undefined'?datos:[]).filter(function(x){return String(x.codigo||'').trim().toUpperCase()===modelo.toUpperCase();})[0];
     if(!(modelo in cache))cache[modelo]=ganCostoDe(modelo,(st&&st.marca)||'');
     var c=cache[modelo];

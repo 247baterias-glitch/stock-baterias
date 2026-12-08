@@ -7334,24 +7334,37 @@ function ganRender(){
 }
 
 // ---- Ganancia por día: mismo cálculo que el resumen del mes, repartido por fecha ----
+var ganDiaAbiertos={};
+function ganDiaToggle(f){ganDiaAbiertos[f]=!ganDiaAbiertos[f];var r=document.getElementById('ganDet_'+f),f2=document.getElementById('ganFl_'+f);if(r)r.classList.toggle('hidden',!ganDiaAbiertos[f]);if(f2)f2.innerHTML=ganDiaAbiertos[f]?'&#9660;':'&#9654;';}
 function ganDiaRender(tec){
   var el=document.getElementById('ganDia');if(!el)return;
   var pg={};tec.lista.forEach(function(r){pg[r.tec]={c:r.pagoC,a:r.pagoA,full:r.full};});
   var dias={},cache={};
-  function dia(f){return dias[f]||(dias[f]={f:f,n:0,vend:0,gBat:0,tecn:0,arr:0,ads:0,sinCosto:0});}
+  function dia(f){return dias[f]||(dias[f]={f:f,n:0,vend:0,gBat:0,tecn:0,arr:0,ads:0,sinCosto:0,alertas:0,items:[]});}
   (ganDatos||[]).forEach(function(s){
     var f=String(s.fecha||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(f))return;
     var d=dia(f),monto=parseFloat(String(s.precio||'').replace(/[^0-9.-]/g,''))||0;
     var tn=s.tecnico||'Sin dato',p=pg[tn]||{c:0,a:0},modelo=String(s.modelo_bateria||'').trim();
-    d.n++;
-    if(GAN_SIN_BAT[modelo]){var pa=p.full?monto:p.a;d.tecn+=pa;d.arr+=monto-pa;return;}
-    d.tecn+=p.c;
-    if(!modelo||(typeof esServMoto==='function'&&esServMoto(s)))return;
+    var it={veh:s.vehiculo||'',tec:tn,mod:modelo||'(sin batería)',venta:monto,costo:null,gan:null,tecn:0,net:0,tipo:'bat',av:[]};
+    d.n++;d.items.push(it);
+    if(!monto)it.av.push('sin precio cargado');
+    if(GAN_SIN_BAT[modelo]){
+      var pa=p.full?monto:p.a;
+      d.tecn+=pa;d.arr+=monto-pa;it.tipo='arr';it.tecn=pa;it.net=monto-pa;it.gan=monto-pa;
+      if(!pg[tn])it.av.push('técnico sin pago cargado');
+      return;
+    }
+    d.tecn+=p.c;it.tecn=p.c;it.net=-p.c;
+    if(!modelo||(typeof esServMoto==='function'&&esServMoto(s))){it.tipo='moto';it.av.push('no cuenta en la ganancia de baterías');return;}
     var st=(typeof datos!=='undefined'?datos:[]).filter(function(x){return String(x.codigo||'').trim().toUpperCase()===modelo.toUpperCase();})[0];
     if(!(modelo in cache))cache[modelo]=ganCostoDe(modelo,(st&&st.marca)||'');
     var c=cache[modelo];
-    if(!c){d.sinCosto++;return;}
-    d.vend+=monto;d.gBat+=monto-(ganIva?c.costo*1.21:c.costo);
+    if(!c){d.sinCosto++;it.av.push('sin costo en Lista de Precios: no cuenta');return;}
+    var costo=ganIva?c.costo*1.21:c.costo;
+    it.costo=costo;it.gan=monto-costo;it.net=it.gan-p.c;
+    d.vend+=monto;d.gBat+=it.gan;
+    if(monto&&it.gan<0)it.av.push('vendida con pérdida');
+    else if(monto&&monto<costo*1.1)it.av.push('margen muy bajo');
   });
   var pref=ganAnio+'-'+String(ganMes+1).padStart(2,'0')+'-';
   Object.keys(GASTO_ADS||{}).forEach(function(f){
@@ -7359,18 +7372,26 @@ function ganDiaRender(tec){
     var v=parseFloat(String(GASTO_ADS[f]||'').replace(/[^0-9.-]/g,''))||0;
     if(v)dia(f).ads+=v;
   });
-  var lista=Object.keys(dias).sort().reverse().map(function(k){var d=dias[k];d.res=d.gBat-d.tecn+d.arr-d.ads;return d;});
+  var lista=Object.keys(dias).sort().reverse().map(function(k){var d=dias[k];d.res=d.gBat-d.tecn+d.arr-d.ads;d.alertas=d.items.filter(function(i){return i.av.length;}).length;return d;});
   if(!lista.length){el.innerHTML='';return;}
   var DS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
   function col(v){return v>=0?'#34d399':'var(--red)';}
   function money(v){return (v<0?'−':'')+'$'+formatARS(Math.abs(v));}
-  var h='<div class="mc" style="margin-bottom:12px"><div style="font-weight:800;font-size:16px;margin-bottom:10px">&#128197; Ganancia por día · '+NOMBRES_MES[ganMes]+' '+ganAnio+'</div>';
+  var h='<div class="mc" style="margin-bottom:12px"><div style="font-weight:800;font-size:16px;margin-bottom:4px">&#128197; Ganancia por día · '+NOMBRES_MES[ganMes]+' '+ganAnio+'</div><div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">Tocá un día para ver cada servicio con su ganancia y revisar que los datos estén bien. Los avisos &#9888; marcan lo que conviene corregir.</div>';
   h+='<div class="twrap" style="max-height:none"><table class="ptable"><thead><tr><th>Día</th><th>Servicios</th><th style="color:var(--amber)">Vendido (baterías)</th><th style="color:#34d399">Ganancia baterías</th><th style="color:var(--red)">Técnicos</th><th style="color:#34d399">Tu parte arranques</th><th style="color:#7fb2ff">Google Ads</th><th style="color:#34d399">Ganancia del día</th></tr></thead><tbody>';
   var T={n:0,vend:0,gBat:0,tecn:0,arr:0,ads:0,res:0};
   lista.forEach(function(d){
-    var p=d.f.split('-'),dt=new Date(+p[0],+p[1]-1,+p[2]);
+    var p=d.f.split('-'),dt=new Date(+p[0],+p[1]-1,+p[2]),ab=!!ganDiaAbiertos[d.f];
     Object.keys(T).forEach(function(k){T[k]+=d[k];});
-    h+='<tr><td style="white-space:nowrap"><b>'+DS[dt.getDay()]+' '+p[2]+'/'+p[1]+'</b></td><td style="text-align:center;font-weight:700">'+d.n+'</td><td>$'+formatARS(d.vend)+'</td><td style="color:'+col(d.gBat)+'">'+money(d.gBat)+(d.sinCosto?'<br><span class="gn-sin">'+d.sinCosto+' sin costo</span>':'')+'</td><td style="color:var(--red)">'+(d.tecn?'$'+formatARS(d.tecn):'-')+'</td><td>'+(d.arr?money(d.arr):'-')+'</td><td style="color:#7fb2ff">'+(d.ads?'$'+formatARS(d.ads):'-')+'</td><td style="font-weight:800;color:'+col(d.res)+'">'+money(d.res)+'</td></tr>';
+    h+='<tr style="cursor:pointer" onclick="ganDiaToggle(\''+d.f+'\')"><td style="white-space:nowrap"><span id="ganFl_'+d.f+'" style="color:var(--muted);font-size:11px">'+(ab?'&#9660;':'&#9654;')+'</span> <b>'+DS[dt.getDay()]+' '+p[2]+'/'+p[1]+'</b>'+(d.alertas?' <span title="'+d.alertas+' servicio(s) para revisar" style="color:var(--amber)">&#9888; '+d.alertas+'</span>':'')+'</td><td style="text-align:center;font-weight:700">'+d.n+'</td><td>$'+formatARS(d.vend)+'</td><td style="color:'+col(d.gBat)+'">'+money(d.gBat)+(d.sinCosto?'<br><span class="gn-sin">'+d.sinCosto+' sin costo</span>':'')+'</td><td style="color:var(--red)">'+(d.tecn?'$'+formatARS(d.tecn):'-')+'</td><td>'+(d.arr?money(d.arr):'-')+'</td><td style="color:#7fb2ff">'+(d.ads?'$'+formatARS(d.ads):'-')+'</td><td style="font-weight:800;color:'+col(d.res)+'">'+money(d.res)+'</td></tr>';
+    var dh='<div style="padding:6px 4px"><table class="ptable" style="font-size:13px"><thead><tr><th>Vehículo</th><th>Técnico</th><th>Batería / servicio</th><th>Vendido</th><th>Costo</th><th>Ganancia</th><th>Técnico cobra</th><th>Neto</th></tr></thead><tbody>';
+    d.items.forEach(function(i){
+      var av=i.av.length?'<br><span class="gn-sin">&#9888; '+i.av.join(' · ')+'</span>':'';
+      dh+='<tr><td>'+lpEsc(i.veh||'-')+'</td><td>'+lpEsc(i.tec)+'</td><td><b>'+lpEsc(i.mod)+'</b>'+(i.tipo==='arr'?' <span style="color:var(--muted)">(servicio)</span>':i.tipo==='moto'?' <span style="color:var(--muted)">(moto)</span>':'')+av+'</td><td>$'+formatARS(i.venta)+'</td><td>'+(i.costo===null?'-':'$'+formatARS(i.costo))+'</td><td style="color:'+(i.gan===null?'var(--muted)':col(i.gan))+'">'+(i.gan===null?'-':money(i.gan))+'</td><td style="color:var(--red)">'+(i.tecn?'$'+formatARS(i.tecn):'-')+'</td><td style="font-weight:700;color:'+col(i.net)+'">'+money(i.net)+'</td></tr>';
+    });
+    if(d.ads)dh+='<tr><td colspan="7" style="text-align:right;color:#7fb2ff">Google Ads del día</td><td style="font-weight:700;color:var(--red)">−$'+formatARS(d.ads)+'</td></tr>';
+    dh+='<tr style="background:var(--bg)"><td colspan="7" style="text-align:right"><b>Ganancia del día</b></td><td style="font-weight:800;color:'+col(d.res)+'">'+money(d.res)+'</td></tr></tbody></table></div>';
+    h+='<tr id="ganDet_'+d.f+'" class="'+(ab?'':'hidden')+'"><td colspan="8" style="padding:0;background:rgba(255,255,255,.02)">'+dh+'</td></tr>';
   });
   h+='<tr style="background:var(--bg)"><td><b>TOTAL</b></td><td style="text-align:center;font-weight:800">'+T.n+'</td><td style="font-weight:800">$'+formatARS(T.vend)+'</td><td style="font-weight:800;color:'+col(T.gBat)+'">'+money(T.gBat)+'</td><td style="font-weight:800;color:var(--red)">$'+formatARS(T.tecn)+'</td><td style="font-weight:800">'+money(T.arr)+'</td><td style="font-weight:800;color:#7fb2ff">$'+formatARS(T.ads)+'</td><td style="font-weight:800;color:'+col(T.res)+'">'+money(T.res)+'</td></tr>';
   h+='</tbody></table></div>';

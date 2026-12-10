@@ -7545,5 +7545,56 @@ function ganCostoEditar(mod){
   ganCostoGuardar(null,{mod:mod,txt:v});
 }
 </script>
+<style>
+#dicOverlay{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(5,6,26,.92);cursor:pointer;opacity:0;animation:dicIn .5s ease forwards}
+#dicOverlay.out{animation:dicOut .6s ease forwards}
+#dicOverlay canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#dicTxt{position:relative;text-align:center;padding:0 20px;font-weight:900;letter-spacing:.02em;line-height:1.05;font-size:clamp(34px,8vw,92px);color:#fff;text-shadow:0 6px 30px rgba(255,176,32,.55);transform:scale(.2);opacity:0;animation:dicPop .9s cubic-bezier(.2,1.6,.4,1) .25s forwards}
+#dicTxt span{display:block;background:linear-gradient(135deg,#ffb020,#ff3d3d);-webkit-background-clip:text;background-clip:text;color:transparent}
+#dicSub{position:absolute;bottom:7%;left:0;right:0;text-align:center;color:rgba(255,255,255,.55);font-size:13px}
+@keyframes dicIn{to{opacity:1}}
+@keyframes dicOut{to{opacity:0}}
+@keyframes dicPop{to{transform:scale(1);opacity:1}}
+</style>
+<div id="dicOverlay" onclick="dicCerrar()"><canvas id="dicCanvas"></canvas><div id="dicTxt"><span>DICIEMBRE</span>&iquest;MEJOR MES?</div><div id="dicSub">Tocá para entrar</div></div>
+<script>
+(function(){
+  var ov=document.getElementById('dicOverlay'),cv=document.getElementById('dicCanvas');
+  if(!ov||!cv)return;
+  var ctx=cv.getContext('2d'),W=0,H=0,P=[],cerrado=false,raf=0;
+  var COL=['#ffb020','#ff3d3d','#34d399','#7fb2ff','#ffffff','#c084fc','#f472b6'];
+  function size(){var d=window.devicePixelRatio||1;W=cv.width=innerWidth*d;H=cv.height=innerHeight*d;ctx.setTransform(1,0,0,1,0,0);}
+  function boom(x,y,n){
+    var d=window.devicePixelRatio||1;
+    for(var i=0;i<n;i++){
+      var a=Math.random()*Math.PI*2,v=(4+Math.random()*11)*d;
+      P.push({x:x*d,y:y*d,vx:Math.cos(a)*v,vy:Math.sin(a)*v-5*d,w:(6+Math.random()*8)*d,h:(10+Math.random()*10)*d,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:COL[(Math.random()*COL.length)|0],life:0});
+    }
+  }
+  function frame(){
+    ctx.clearRect(0,0,W,H);
+    var d=window.devicePixelRatio||1;
+    P=P.filter(function(p){return p.y<H+40&&p.life<260;});
+    P.forEach(function(p){
+      p.life++;p.vx*=.985;p.vy=p.vy*.985+.22*d;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.globalAlpha=Math.max(0,1-p.life/260);ctx.fillStyle=p.c;
+      ctx.scale(1,Math.cos(p.r*1.7));ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();
+    });
+    if(!cerrado||P.length)raf=requestAnimationFrame(frame);
+  }
+  window.dicCerrar=function(){
+    if(cerrado)return;cerrado=true;ov.classList.add('out');
+    setTimeout(function(){cancelAnimationFrame(raf);if(ov.parentNode)ov.parentNode.removeChild(ov);},650);
+  };
+  size();addEventListener('resize',size);
+  frame();
+  // explosión de papelitos: una al aparecer el cartel y varias más después
+  var cx=innerWidth/2,cy=innerHeight*.45;
+  setTimeout(function(){boom(cx,cy,160);},700);
+  setTimeout(function(){boom(innerWidth*.2,innerHeight*.6,90);boom(innerWidth*.8,innerHeight*.6,90);},1300);
+  setTimeout(function(){boom(cx,cy*.8,140);},1900);
+  setTimeout(dicCerrar,4800);
+})();
+</script>
 </body>
 </html>

@@ -4879,7 +4879,7 @@ function generarGarantiaClick(datosGarantia){
 function mostrarResultadoGarantia(url,telefono){
   var wa='';
   if(telefono){
-    var limpio=telefono.replace(/[^0-9]/g,'');
+    var limpio=String(telefono).replace(/[^0-9]/g,'');
     if(limpio.length<=10)limpio='549'+limpio;
     wa='https://wa.me/'+limpio+'?text='+encodeURIComponent('Hola! Te paso el certificado de garantia de tu bateria: '+url);
   }

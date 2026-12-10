@@ -1195,11 +1195,11 @@ if(!localStorage.getItem('clave'))pedirClave(false);
 <div class="gfield"><label>Fecha</label><input type="date" id="colFecha"/></div>
 <div class="gfield"><label>Vehiculo</label><input type="text" id="colVehiculo" placeholder="Ej: Corolla 2018"/></div>
 <div class="gfield"><label>Año vehiculo</label><input type="text" id="colAnio" placeholder="Ej: 2018"/></div>
-<div class="gfield"><label>Motor</label><input type="text" id="colMotor" placeholder="Ej: 1.8"/></div>
-<div class="gfield"><label>Combustible</label><input type="text" id="colCombustible" placeholder="Ej: Nafta, Diesel, GNC..."/></div>
 <div class="gfield"><label>Dominio (patente)</label><input type="text" id="colDominio" placeholder="Ej: AF129EQ"/></div>
-<div class="gfield"><label>Carga alternador (opcional)</label><input type="text" id="colCargaAlternador" placeholder="Ej: 14.5"/></div>
 <div class="gfield"><label>Vigencia garantia</label><input type="text" id="colVigencia" value="12 meses"/></div>
+<div class="gfield"><label>Combustible</label><input type="text" id="colCombustible" placeholder="Ej: Nafta, Diesel, GNC..."/></div>
+<div class="gfield"><label>Carga alternador (opcional)</label><input type="text" id="colCargaAlternador" placeholder="Ej: 14.5"/></div>
+<div class="gfield"><label>Motor</label><input type="text" id="colMotor" placeholder="Ej: 1.8"/></div>
 <div class="gfield"><label>Tipo de cliente</label><select id="colTipoCliente"><option value="">Elegir...</option><option value="Nuevo">Cliente nuevo</option><option value="Repetido">Cliente repetido</option></select></div>
 <div class="gfield"><label>Telefono cliente (obligatorio, para garantia y recordatorio)</label><input type="text" inputmode="tel" id="colTelefonoCliente" placeholder="Ej: 1123456789"/></div>
 <div class="gfield"><label>Precio</label><input type="text" id="colPrecio" placeholder="Ej: $150.000"/></div>
@@ -1238,12 +1238,12 @@ if(!localStorage.getItem('clave'))pedirClave(false);
 <div class="gfield"><label>Fecha</label><input type="date" id="smFecha"/></div>
 <div class="gfield"><label>Moto</label><input type="text" id="smMoto" placeholder="Ej: Honda Wave 110" list="smMotoList" oninput="smSugerirMoto();smEqRender()"/><datalist id="smMotoList"></datalist></div>
 <div class="gfield"><label>Año moto</label><input type="text" id="smAnio" placeholder="Ej: 2019"/></div>
-<div class="gfield"><label>Cilindrada</label><input type="text" id="smCil" placeholder="Ej: 110cc"/></div>
 <div class="gfield"><label>Dominio (patente)</label><input type="text" id="smDominio" placeholder="Ej: A123BCD"/></div>
 <div class="gfield"><label>Batería colocada</label><input type="text" id="smBat" list="smBatList" placeholder="Ej: YTX5L-BS (BTX5L)" oninput="smSugerirPrecio();smEqRender()"/><datalist id="smBatList"></datalist></div>
 <div class="gfield wide" id="smEqBox" style="grid-column:1/-1"></div>
-<div class="gfield"><label>Carga regulador (opcional)</label><input type="text" id="smCarga" placeholder="Ej: 14.2"/></div>
 <div class="gfield"><label>Vigencia garantia</label><input type="text" id="smVigencia" value="6 meses"/></div>
+<div class="gfield"><label>Carga regulador (opcional)</label><input type="text" id="smCarga" placeholder="Ej: 14.2"/></div>
+<div class="gfield"><label>Cilindrada</label><input type="text" id="smCil" placeholder="Ej: 110cc"/></div>
 <div class="gfield"><label>Tipo de cliente</label><select id="smTipoCliente"><option value="">Elegir...</option><option value="Nuevo">Cliente nuevo</option><option value="Repetido">Cliente repetido</option></select></div>
 <div class="gfield"><label>Telefono cliente (obligatorio, para garantia y recordatorio)</label><input type="text" inputmode="tel" id="smTel" placeholder="Ej: 1123456789"/></div>
 <div class="gfield"><label>Precio</label><input type="text" id="smPrecio" placeholder="Ej: $75.000"/></div>

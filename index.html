@@ -2793,9 +2793,7 @@ function plListaDist(marca){
     if(it.d!==dist)return;
     if(lpMarcaNorm(it.marca,it.modelo)!==mn)return;
     var mod=String(it.modelo).trim();if(!mod)return;
-    var ya=porModelo[mod];
-    if(ya&&ya.precio<=it.precio)return; // si el modelo se repite en la lista, queda el precio más bajo
-    porModelo[mod]={precio:it.precio};
+    porModelo[mod]={precio:it.precio}; // si el modelo está en una lista vieja y en una nueva, queda el de la última subida (los items se guardan en orden de subida)
   });
   var out=Object.keys(porModelo).map(function(mod){return {m:mod,l:'$'+formatARS(porModelo[mod].precio),p:''};});
   out.sort(function(a,b){return a.m.localeCompare(b.m,'es',{numeric:true});});

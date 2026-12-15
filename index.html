@@ -1117,7 +1117,6 @@ if(!localStorage.getItem('clave'))pedirClave(false);
 <button class="back" onclick="volverInicio()">&#8592; Volver</button>
 <div class="ptabs" id="pedMeses"></div>
 <div class="iva-res" id="pedRes"></div>
-<div id="pedBats"></div>
 <div class="mc">
 <div style="font-weight:800;font-size:16px;margin-bottom:12px">Cargar compra</div>
 <button type="button" class="iva-foto" id="pedFotoBtn" onclick="document.getElementById('pedFotoInput').click()">&#128206; Adjuntar compra (JPG o PDF)<small>o arrastrá el archivo acá desde la PC</small></button>
@@ -1138,6 +1137,7 @@ if(!localStorage.getItem('clave'))pedirClave(false);
 <div class="twrap" style="margin-top:12px;max-height:none"><table class="ptable">
 <thead><tr><th>Fecha</th><th>Detalle</th><th>Baterías</th><th>Monto</th><th>Facturado</th><th>Con factura</th><th>Sin factura</th><th>Archivo</th><th></th></tr></thead><tbody id="pedBody"></tbody>
 </table></div>
+<div id="pedBats" style="margin-top:12px"></div>
 </div>
 <div id="lpViewer" class="lpv hidden">
 <div class="lpv-bar">
@@ -7597,4 +7597,3 @@ function ganCostoEditar(mod){
 })();
 </script>
 </body>
-</html>

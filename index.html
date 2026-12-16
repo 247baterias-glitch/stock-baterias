@@ -1152,11 +1152,15 @@ if(!localStorage.getItem('clave'))pedirClave(false);
 <div class="gfield" style="margin-top:12px"><label>Facturado:</label>
 <div class="ped-chips" id="pedChips"></div>
 </div>
+<div class="gfield" style="margin-top:12px"><label>&#9851; ¿Se entregó scrap en esta compra?</label>
+<div class="ped-chips" id="pedScrapChips"></div>
+<div id="pedScrapQ" class="hidden" style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><input type="text" inputmode="numeric" id="pedScrapCant" placeholder="Cantidad de baterías" oninput="pedScrapPrev()" style="width:200px;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:10px;font-size:15px;color:var(--ink);font-family:var(--sans)"><span id="pedScrapKg" style="font-size:13.5px;color:var(--muted)"></span></div>
+</div>
 <div class="iva-calc" id="pedPrev"></div>
 <button class="bp" id="pedGuardarBtn" style="width:100%;margin-top:12px" onclick="pedGuardar()">Guardar compra</button>
 </div>
 <div class="twrap" style="margin-top:12px;max-height:none"><table class="ptable">
-<thead><tr><th>Fecha</th><th>Detalle</th><th>Baterías</th><th>Monto</th><th>Facturado</th><th>Con factura</th><th>Sin factura</th><th>Archivo</th><th></th></tr></thead><tbody id="pedBody"></tbody>
+<thead><tr><th>Fecha</th><th>Detalle</th><th>Baterías</th><th>Scrap</th><th>Monto</th><th>Facturado</th><th>Con factura</th><th>Sin factura</th><th>Archivo</th><th></th></tr></thead><tbody id="pedBody"></tbody>
 </table></div>
 <div id="pedBats" style="margin-top:12px"></div>
 </div>
@@ -6134,8 +6138,10 @@ function mostrarPedidos(){
   var d=new Date();pedMes=d.getMonth();pedAnio=d.getFullYear();
   pedFac=0;
   document.getElementById('pedFecha').value=hoyStr();
+  pedScrapSi=false;document.getElementById('pedScrapCant').value='';pedScrapChips();
   pedRenderChips();pedPreview();
-  document.getElementById('pedBody').innerHTML='<tr><td colspan="8" style="text-align:center;padding:1rem;color:#94a0af">Cargando...</td></tr>';
+  apiPost('cfgGet').then(function(r){if(r&&r.ok&&r.cfg){var n=Number(r.cfg.scrapPrecioKg)||0;if(n!==pedScrapPrecio){pedScrapPrecio=n;pedRender();}}}).catch(function(){});
+  document.getElementById('pedBody').innerHTML='<tr><td colspan="10" style="text-align:center;padding:1rem;color:#94a0af">Cargando...</td></tr>';
   apiPost('pedGet').then(function(r){
     if(!r.ok){toast('Error: '+r.error);return;}
     pedData=r.data||[];
@@ -6144,6 +6150,35 @@ function mostrarPedidos(){
     if(ult&&/^\d{4}-\d{2}/.test(ult)){pedAnio=parseInt(ult.slice(0,4),10);pedMes=parseInt(ult.slice(5,7),10)-1;}
     pedRender();
   }).catch(function(e){toast('Error: '+e.message);});
+}
+// ---- Scrap entregado en cada compra (1 batería = 1 scrap ≈ 13,8 kg) ----
+var SCRAP_KG=13.8,pedScrapSi=false,pedScrapPrecio=0;
+function scrapKgTxt(n){return String(Math.round(n*SCRAP_KG*10)/10).replace('.',',');}
+function pedScrapChips(){
+  var h='';
+  [[false,'No'],[true,'Sí']].forEach(function(o){h+='<button type="button" class="bs" style="'+(o[0]===pedScrapSi?'background:#f2a93c;color:#1b2330':'')+'" onclick="pedScrapSi='+o[0]+';pedScrapChips()">'+o[1]+'</button>';});
+  document.getElementById('pedScrapChips').innerHTML=h;
+  var q=document.getElementById('pedScrapQ');if(q)q.classList.toggle('hidden',!pedScrapSi);
+  if(pedScrapSi){var i=document.getElementById('pedScrapCant');if(i&&!i.value)i.focus();}
+  pedScrapPrev();
+}
+function pedScrapCantidad(){
+  if(!pedScrapSi)return 0;
+  var n=parseInt(String(document.getElementById('pedScrapCant').value).replace(/[^0-9]/g,''),10);
+  return n>0?n:0;
+}
+function pedScrapPrev(){
+  var el=document.getElementById('pedScrapKg');if(!el)return;
+  var n=pedScrapCantidad();
+  el.textContent=n?'≈ '+scrapKgTxt(n)+' kg ('+n+' × 13,8 kg)':'';
+}
+function pedScrapGuardarPrecio(v){
+  var n=lpNum(v);if(isNaN(n)||n<0){toast('Precio inválido');return;}
+  var txt=String(Math.round(n*100)/100);
+  pedScrapPrecio=Number(txt);pedRender();
+  cfgModificar(function(cfg){cfg.scrapPrecioKg=txt;},function(cfg){return String(cfg.scrapPrecioKg)===txt;})
+    .then(function(){toast('Precio del scrap por kg guardado');})
+    .catch(function(e){toast('No se pudo guardar el precio: '+e.message);});
 }
 function pedRenderChips(){
   var h='';
@@ -6186,16 +6221,19 @@ function pedGuardar(){
   var m=lpNum(document.getElementById('pedMonto').value);
   if(!fecha){toast('Completa la fecha');return;}
   if(isNaN(m)||m<=0){toast('Completa el monto');return;}
-  var datos={fecha:fecha,monto:m,facturado:pedFac,detalle:document.getElementById('pedDetalle').value.trim(),archivo_id:pedArchivo.id,mime:pedArchivo.mime,items:pedItemsNuevo.length?pedItemsNuevo:null};
+  if(pedScrapSi&&!pedScrapCantidad()){toast('Poné cuántas baterías de scrap entregaste (o elegí No)');return;}
+  var datos={fecha:fecha,monto:m,facturado:pedFac,detalle:document.getElementById('pedDetalle').value.trim(),archivo_id:pedArchivo.id,mime:pedArchivo.mime,items:pedItemsNuevo.length?pedItemsNuevo:null,scrap:pedScrapCantidad()};
   var btn=document.getElementById('pedGuardarBtn');btn.disabled=true;btn.textContent='Guardando...';
   apiPost('pedAgregar',datos).then(function(r){
     btn.disabled=false;btn.textContent='Guardar compra';
     if(!r.ok){toast('Error: '+r.error);return;}
     datos.id=r.id;pedData.push(datos);
+    if(datos.scrap>0){apiPostFresco('pedGet').then(function(g){var n=g&&g.ok&&(g.data||[]).filter(function(x){return x.id===datos.id;})[0];if(n&&!(Number(n.scrap)>0))toast('La compra se guardó pero el scrap NO: falta actualizar el Apps Script (avisale a Claude).');}).catch(function(){});}
     var p=fecha.split('-');pedAnio=parseInt(p[0],10);pedMes=parseInt(p[1],10)-1;
     document.getElementById('pedMonto').value='';document.getElementById('pedDetalle').value='';
     document.getElementById('pedLeido').innerHTML='';pedArchivo={id:'',mime:''};pedItemsNuevo=[];pedItemsFormPintar();
     pedFac=0;pedRenderChips();
+    pedScrapSi=false;document.getElementById('pedScrapCant').value='';pedScrapChips();
     pedPreview();pedRender();toast('Compra guardada');
   }).catch(function(e){btn.disabled=false;btn.textContent='Guardar compra';toast('Error: '+e.message);});
 }
@@ -6215,15 +6253,17 @@ function pedEditarDatos(id){
   ov.innerHTML='<div class="ped-it-box" style="max-width:460px"><div style="font-size:19px;font-weight:800;margin-bottom:12px">Editar compra</div>'+
     '<div class="gfield"><label>Fecha</label><input type="date" id="pedDatFecha" value="'+lpEsc(String(p.fecha||'').slice(0,10))+'"/></div>'+
     '<div class="gfield" style="margin-top:10px"><label>Distribuidor / detalle</label><input type="text" id="pedDatDet" value="'+lpEsc(p.detalle||'')+'" placeholder="Ej: Dimac, 30 Varta"/></div>'+
+    '<div class="gfield" style="margin-top:10px"><label>&#9851; Baterías de scrap entregadas (0 = ninguna)</label><input type="text" inputmode="numeric" id="pedDatScrap" value="'+(Number(p.scrap)>0?Number(p.scrap):'')+'" placeholder="0"/></div>'+
     '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="bp" id="pedDatBtn" onclick="pedGuardarDatos(\''+id+'\')">Guardar</button><button class="bs" onclick="document.getElementById(\'pedDatOv\').classList.add(\'hidden\')">Cancelar</button></div></div>';
 }
 function pedGuardarDatos(id){
   var p=pedData.filter(function(x){return x.id===id;})[0];if(!p)return;
   var f=document.getElementById('pedDatFecha').value;
   var d=document.getElementById('pedDatDet').value.trim();
+  var sc=parseInt(String(document.getElementById('pedDatScrap').value).replace(/[^0-9]/g,''),10)||0;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(f)){toast('Poné una fecha válida');return;}
   var btn=document.getElementById('pedDatBtn');if(btn){btn.disabled=true;btn.textContent='Guardando...';}
-  apiPost('pedActualizar',{id:id,fecha:f,detalle:d}).then(function(r){
+  apiPost('pedActualizar',{id:id,fecha:f,detalle:d,scrap:sc}).then(function(r){
     if(!r.ok){toast('Error: '+r.error);if(btn){btn.disabled=false;btn.textContent='Guardar';}return;}
     // Verifica que el servidor realmente guardó la fecha (si el script es viejo la ignora)
     return apiPost('pedGet').then(function(g){
@@ -6231,6 +6271,7 @@ function pedGuardarDatos(id){
       document.getElementById('pedDatOv').classList.add('hidden');
       if(g.ok)pedData=g.data||[];
       if(n&&String(n.fecha).slice(0,10)!==f){pedRender();toast('Se guardó el nombre, pero la fecha NO: falta actualizar el Apps Script (avisale a Claude).');return;}
+      if(n&&(Number(n.scrap)||0)!==sc){pedRender();toast('Se guardó, pero el scrap NO: falta actualizar el Apps Script (avisale a Claude).');return;}
       // Si cambió de mes, pasa a ese mes para que no "desaparezca" de la lista
       pedAnio=parseInt(f.slice(0,4),10);pedMes=parseInt(f.slice(5,7),10)-1;
       pedRender();toast('Compra actualizada');
@@ -6263,6 +6304,8 @@ function pedRender(){
   var r='<div class="iva-box"><div class="k">COMPRAS DE '+NOMBRES_MES[pedMes].toUpperCase()+'</div><div class="v">$'+formatARS(tot)+'</div><div class="s">'+lista.length+' compra'+(lista.length===1?'':'s')+'</div></div>';
   r+='<div class="iva-box"><div class="k">CON FACTURA</div><div class="v" style="color:#2dd4bf">$'+formatARS(fac)+'</div><div class="s">'+(tot?Math.round(fac/tot*100):0)+'% del total | IVA crédito aprox. $'+formatARS(fac-fac/1.21)+'</div></div>';
   r+='<div class="iva-box"><div class="k">SIN FACTURA</div><div class="v" style="color:var(--amber)">$'+formatARS(tot-fac)+'</div><div class="s">'+(tot?100-Math.round(fac/tot*100):0)+'% del total</div></div>';
+  var scN=lista.reduce(function(a,x){return a+(Number(x.scrap)||0);},0),scKg=scN*SCRAP_KG,scVal=scKg*pedScrapPrecio;
+  r+='<div class="iva-box" style="border-color:rgba(45,212,191,.45)"><div class="k">&#9851; SCRAP ENTREGADO · '+NOMBRES_MES[pedMes].toUpperCase()+'</div><div class="v" style="color:#2dd4bf">'+scN+' <span style="font-size:15px;font-weight:700;color:var(--muted)">baterías</span></div><div class="s">≈ <b style="color:var(--ink)">'+scrapKgTxt(scN)+' kg</b> entregados (13,8 kg por batería)</div><div class="s" style="margin-top:6px">'+(pedScrapPrecio>0?'Valor ahorrado: <b style="color:#34d399;font-size:14px">$'+formatARS(scVal)+'</b>':'Cargá el precio por kg para ver el valor ahorrado')+'</div><div class="s" style="margin-top:6px;display:flex;align-items:center;gap:6px">Precio por kg $<input type="text" inputmode="decimal" value="'+(pedScrapPrecio>0?formatMoney(pedScrapPrecio):'')+'" placeholder="0" onchange="pedScrapGuardarPrecio(this.value)" style="width:100px;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--r-sm);padding:5px 8px;font-size:13px;color:var(--ink);font-family:var(--sans)"></div></div>';
   document.getElementById('pedRes').innerHTML=r;
   var b='';
   lista.forEach(function(x){
@@ -6272,9 +6315,9 @@ function pedRender(){
     opc.forEach(function(o){sel+='<option value="'+o+'"'+(o===x.facturado?' selected':'')+'>'+o+'%</option>';});
     sel+='</select>';
     var arch=x.archivo_id?'<a href="https://drive.google.com/file/d/'+x.archivo_id+'/view" target="_blank" rel="noopener" style="color:var(--amber);font-weight:700;text-decoration:none">'+(/pdf/.test(x.mime||'')?'&#128196;':'&#128444;')+' Ver</a>':'<span style="color:var(--muted2)">—</span>';
-    b+='<tr><td style="cursor:pointer" title="Editar fecha / distribuidor" onclick="pedEditarDatos(\''+x.id+'\')">'+fmtFecha(x.fecha)+'</td><td style="cursor:pointer" title="Editar fecha / distribuidor" onclick="pedEditarDatos(\''+x.id+'\')"><b>'+lpEsc(x.detalle||'-')+'</b></td><td>'+pedCeldaBats(x)+'</td><td style="font-weight:800">$'+formatARS(x.monto)+'</td><td>'+sel+'</td><td style="color:#2dd4bf;font-weight:700">$'+formatARS(f)+'</td><td style="color:var(--amber)">$'+formatARS(x.monto-f)+'</td><td>'+arch+'</td><td><div class="lp-row-act"><button title="Editar fecha / distribuidor" onclick="pedEditarDatos(\''+x.id+'\')">&#9998;</button><button title="Eliminar" style="color:#f87171" onclick="pedEliminar(\''+x.id+'\')">&#10005;</button></div></td></tr>';
+    b+='<tr><td style="cursor:pointer" title="Editar fecha / distribuidor" onclick="pedEditarDatos(\''+x.id+'\')">'+fmtFecha(x.fecha)+'</td><td style="cursor:pointer" title="Editar fecha / distribuidor" onclick="pedEditarDatos(\''+x.id+'\')"><b>'+lpEsc(x.detalle||'-')+'</b></td><td>'+pedCeldaBats(x)+'</td><td style="white-space:nowrap;cursor:pointer" title="Editar scrap" onclick="pedEditarDatos(\''+x.id+'\')">'+(Number(x.scrap)>0?'<b style="color:#2dd4bf">'+x.scrap+'</b> <span style="font-size:12px;color:var(--muted)">≈ '+scrapKgTxt(Number(x.scrap))+' kg</span>':'<span style="color:var(--muted2)">-</span>')+'</td><td style="font-weight:800">$'+formatARS(x.monto)+'</td><td>'+sel+'</td><td style="color:#2dd4bf;font-weight:700">$'+formatARS(f)+'</td><td style="color:var(--amber)">$'+formatARS(x.monto-f)+'</td><td>'+arch+'</td><td><div class="lp-row-act"><button title="Editar fecha / distribuidor" onclick="pedEditarDatos(\''+x.id+'\')">&#9998;</button><button title="Eliminar" style="color:#f87171" onclick="pedEliminar(\''+x.id+'\')">&#10005;</button></div></td></tr>';
   });
-  document.getElementById('pedBody').innerHTML=b||'<tr><td colspan="9" style="text-align:center;padding:1rem;color:#94a0af">Sin compras en '+NOMBRES_MES[pedMes]+'</td></tr>';
+  document.getElementById('pedBody').innerHTML=b||'<tr><td colspan="10" style="text-align:center;padding:1rem;color:#94a0af">Sin compras en '+NOMBRES_MES[pedMes]+'</td></tr>';
   pedBatsPintar(lista);
 }
 // ---- Baterías compradas (items leídos de cada compra) ----

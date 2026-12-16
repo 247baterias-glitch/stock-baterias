@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -3539,7 +3540,19 @@ var STOCK_EXTRA={
   'BARI':['Bari 12x45','Bari 12x55','Bari 12x85','Bari 12x95 Baja Sprinter','Bari EFB START STOP 72LD','Bari EFB START STOP 80CD'],
   'PRESTOLITE':['Prestolite 12x45','Prestolite 12x55','Prestolite 12x65','Prestolite 12x75','Prestolite 12x85','Prestolite 12x85 EFB START STOP','Prestolite 12x75 EFB START STOP']
 };
-var stockExtraPedido={};
+var stockExtraPedido={},stockIdsRepPedido=false;
+// Si dos modelos comparten el mismo ID en la hoja, sumar/restar en uno cambia el otro: se piden arreglar al servidor
+function stockIdsCheck(){
+  if(stockIdsRepPedido)return;
+  var vistos={},dup=false;
+  datos.forEach(function(d){var k=String(d.id==null?'':d.id).trim();if(!k||vistos[k])dup=true;vistos[k]=1;});
+  if(!dup)return;
+  stockIdsRepPedido=true;
+  apiPost('stockRepararIds').then(function(r){
+    if(r&&r.ok&&r.reparados){toast('Se arreglaron '+r.reparados+' modelos del stock con ID repetido');cargar();}
+    else if(r&&!r.ok)toast('No se pudieron arreglar los IDs repetidos: '+r.error);
+  }).catch(function(){});
+}
 function stockBariCheck(){
   var ya={};datos.forEach(function(d){ya[String(d.codigo||'').trim().toUpperCase()]=1;});
   Object.keys(STOCK_EXTRA).forEach(function(mk){
@@ -3576,6 +3589,7 @@ function cargar(){
       sync('Sincronizado');
       stockVartaCheck();
       stockBariCheck();
+      stockIdsCheck();
       document.getElementById('p0load').classList.add('hidden');
       document.getElementById('p0').classList.remove('hidden');
       cargarAvisos();

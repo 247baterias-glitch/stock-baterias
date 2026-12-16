@@ -675,6 +675,37 @@ a.card{text-decoration:none;color:inherit;box-sizing:border-box}
 #p7 tr.dia-summary.abierto td{background:linear-gradient(90deg,#1d3f5c,#152f4a)!important;box-shadow:inset 6px 0 0 #f2a93c;border-bottom-width:1px!important}
 #p7 tr.dia-summary.abierto td>span>span:first-child{background:#f2a93c;color:#1b1300!important}
 /* Tarjetas de estadísticas */
+/* ===== Servicios: lista clara, minimalista (gris azulado suave) ===== */
+#histWrap{background:#eef1f6;border:1px solid #d3dae6!important;box-shadow:0 10px 30px -18px rgba(0,0,0,.7)!important}
+#histWrap .ptable{border-collapse:separate;border-spacing:0}
+#histWrap th{background:#c9d4e4;color:#2b3a52;font-size:12.5px;font-weight:700;letter-spacing:.03em;padding:13px 14px;border-bottom:1px solid #b6c3d8;white-space:nowrap}
+#histWrap th .th-i{display:inline-flex;vertical-align:-3px;margin-right:7px;color:#5b7fa6}
+#histWrap th:first-child{box-shadow:inset 4px 0 0 #5b86ad}
+#histWrap td{background:#f4f6fa;color:#2a3548;border-bottom:1px solid #e1e6ef;padding:13px 14px;font-size:14px}
+#histWrap tr[data-fila] td:first-child{box-shadow:inset 4px 0 0 #dfe6f1}
+#p7 #histWrap #historialBody tr:not(.dia-summary):not(.hoy-head):hover td{background:#e7edf7!important}
+#p7 #histWrap tr.hoy-head td{background:#fbeccf!important;color:#5a3d05;border-bottom:1px solid #efd49c;box-shadow:inset 4px 0 0 #f2a93c}
+#histWrap .hoy-tag{display:inline-flex;align-items:center;gap:6px;background:#f2a93c;color:#3a2600}
+#histWrap .hoy-cant{color:#4a3305}#histWrap .hoy-cant b{color:#b3680a}#histWrap .hoy-det{color:#7a5a1f}
+#p7 #histWrap tr.dia-summary td{background:linear-gradient(90deg,#d9e3f0,#e4ebf5 70%,#eaf0f7)!important;border-bottom:1px solid #c7d3e4!important;box-shadow:inset 4px 0 0 #7d9cc2;padding:14px 14px!important}
+@media (hover:hover){#p7 #histWrap tr.dia-summary:hover td{background:linear-gradient(90deg,#cddcee,#dbe6f3 70%,#e4edf7)!important;box-shadow:inset 6px 0 0 #4a769f;padding-left:14px!important}
+#p7 #histWrap tr.dia-summary:hover td>span>span:first-child{background:#4a769f;color:#fff!important}}
+#p7 #histWrap tr.dia-summary.abierto td{background:linear-gradient(90deg,#c8dcf1,#d6e5f5)!important;box-shadow:inset 6px 0 0 #f2a93c}
+#p7 #histWrap tr.dia-summary td>span>span:first-child{background:rgba(74,118,159,.14);color:#4a769f!important;transition:background .2s ease,color .2s ease}
+#p7 #histWrap tr.dia-summary.abierto td>span>span:first-child{background:#f2a93c;color:#3a2600!important}
+#p7 #histWrap tr.dia-summary td>span>span:first-child svg{transition:transform .2s ease}
+#p7 #histWrap tr.dia-summary.abierto td>span>span:first-child svg{transform:rotate(90deg)}
+#p7 #histWrap tr.dia-summary td>span>span:nth-child(2){color:#1f2c42!important;font-size:16px!important;font-weight:800!important}
+#histWrap tr.dia-summary td>span>span:nth-child(n+3){box-shadow:none!important;font-weight:700!important;font-size:12.5px!important;color:#fff}
+#histWrap tr.dia-summary span[style*="#0e7490"]{background:#4a769f!important}
+#histWrap tr.dia-summary span[style*="#1d5fad"]{background:#6b86c2!important}
+#histWrap .srv-acts{display:flex;gap:6px}
+#histWrap .srvb{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;border:1px solid #cfd8e6;background:#fff;color:#5b7fa6;cursor:pointer;transition:all .15s ease;padding:0}
+#histWrap .srvb:hover{background:#4a769f;border-color:#4a769f;color:#fff}
+#histWrap .srvb.del{color:#c0504d}#histWrap .srvb.del:hover{background:#c0504d;border-color:#c0504d;color:#fff}
+#histWrap .srv-na{color:#9aa6ba}
+#histWrap td:first-child{white-space:nowrap}
+#histWrap td button[onclick^="togglePago"]{white-space:nowrap;border-radius:99px!important;padding:5px 11px!important;font-size:11.5px!important;letter-spacing:.03em}
 #p7 .mc{transition:transform .22s var(--rs-ease),box-shadow .22s ease}
 @media (hover:hover){#p7 .sv-card:hover,#p7 .pr-card:hover,#p7 .rs-moto:hover{transform:translateY(-3px);box-shadow:0 22px 40px -18px rgba(0,0,0,.9)}}
 @media (prefers-reduced-motion:reduce){#p7 *{transition:none!important}.rs-meses .ptab.active,.rs-meses .ptab:hover,.rs-reg:hover,#p7 .mc:hover{transform:none!important}}
@@ -916,8 +947,8 @@ if(!localStorage.getItem('clave'))pedirClave(false);
 <button class="bp rs-reg" onclick="mostrarTipoServicio()">&#43; Registrar servicio</button>
 <div id="gastoHoyBanner"></div>
 </div>
-<div class="twrap" style="margin-bottom:16px"><table class="ptable">
-<thead><tr><th>Fecha</th><th>Vehiculo</th><th>Año vehiculo</th><th>Motor</th><th>Comb.</th><th>Modelo</th><th>Precio</th><th>Pago</th><th>Ubicacion</th><th>Tecnico</th><th>Estado</th><th>Cliente</th><th>Garantia</th><th>Acciones</th></tr></thead><tbody id="historialBody"><tr><td colspan="14" class="loading">Cargando...</td></tr></tbody></table></div>
+<div class="twrap" id="histWrap" style="margin-bottom:16px"><table class="ptable">
+<thead><tr><th><span class="th-i" data-ic="cal"></span>Fecha</th><th><span class="th-i" data-ic="car"></span>Vehiculo</th><th><span class="th-i" data-ic="hash"></span>Año vehiculo</th><th><span class="th-i" data-ic="gear"></span>Motor</th><th><span class="th-i" data-ic="fuel"></span>Comb.</th><th><span class="th-i" data-ic="bat"></span>Modelo</th><th><span class="th-i" data-ic="dollar"></span>Precio</th><th><span class="th-i" data-ic="card"></span>Pago</th><th><span class="th-i" data-ic="pin"></span>Ubicacion</th><th><span class="th-i" data-ic="user"></span>Tecnico</th><th><span class="th-i" data-ic="check"></span>Estado</th><th><span class="th-i" data-ic="users"></span>Cliente</th><th><span class="th-i" data-ic="shield"></span>Garantia</th><th><span class="th-i" data-ic="sliders"></span>Acciones</th></tr></thead><tbody id="historialBody"><tr><td colspan="14" class="loading">Cargando...</td></tr></tbody></table></div>
 <div id="resumenBody"></div>
 <div id="mesStatsBody"></div>
 </div>
@@ -4239,7 +4270,7 @@ function cargarHistorialMes(){
         var colH=lista.length-exH.length,motoH=lista.filter(esServMoto).length,detH=[];
         if(motoH)detH.push(motoH+' de moto');
         [['Arranque','arranque','arranques'],['Carga de bateria','carga','cargas'],['Visita tecnica','visita tecnica','visitas tecnicas']].forEach(function(t){var n=exH.filter(function(s){return s.modelo_bateria===t[0];}).length;if(n)detH.push(n+' '+(n===1?t[1]:t[2]));});
-        h+='<tr class="hoy-head"><td colspan="14"><span class="hoy-tag">HOY &middot; '+fmtFecha(fecha)+'</span><span class="hoy-cant">Cantidad hoy: <b>'+colH+'</b> servicio'+(colH===1?'':'s')+'</span>'+(detH.length?'<span class="hoy-det">'+detH.join(' &middot; ')+'</span>':'')+'</td></tr>';
+        h+='<tr class="hoy-head"><td colspan="14"><span class="hoy-tag">'+svgIc('cal',13)+' HOY &middot; '+fmtFecha(fecha)+'</span><span class="hoy-cant">Cantidad hoy: <b>'+colH+'</b> servicio'+(colH===1?'':'s')+'</span>'+(detH.length?'<span class="hoy-det">'+detH.join(' &middot; ')+'</span>':'')+'</td></tr>';
         lista.forEach(function(s){h+=filaServicio(s);});
       }else{
         var gid='sum-'+fecha.replace(/-/g,'');
@@ -4264,11 +4295,12 @@ function cargarHistorialMes(){
         });
         var cuentaTxtDia=Object.keys(cuentaCountsDia).map(function(k){return k+' '+cuentaCountsDia[k];}).join(', ');
         var cuentaBadgeDia=cuentaTxtDia?'<span style="background:#0e7490;color:#fff;font-weight:800;font-size:13px;padding:3px 10px;border-radius:99px;white-space:nowrap">Transferencias: '+cuentaTxtDia+'</span>':'';
-        h+='<tr class="dia-summary" style="cursor:pointer" onclick="toggleDia(\''+gid+'\')"><td colspan="14" style="padding:14px 8px;background:#102a3d;border-bottom:1px solid #0e7490"><span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span id="'+gid+'-icon" style="color:#fff;font-size:13px">&#9656;</span><span style="color:#fff;font-weight:700;font-size:15px">'+fmtFecha(fecha)+'</span><span style="background:#0e7490;color:#fff;font-weight:800;font-size:14px;padding:3px 12px;border-radius:99px;white-space:nowrap">'+etiquetaDia+'</span>'+gastoAdsBadge(fecha)+cuentaBadgeDia+'</span></td></tr>';
+        h+='<tr class="dia-summary" style="cursor:pointer" onclick="toggleDia(\''+gid+'\')"><td colspan="14" style="padding:14px 8px;background:#102a3d;border-bottom:1px solid #0e7490"><span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span id="'+gid+'-icon" style="color:#fff;font-size:13px">'+svgIc('chev',14)+'</span><span style="color:#fff;font-weight:700;font-size:15px">'+fmtFecha(fecha)+'</span><span style="background:#0e7490;color:#fff;font-weight:800;font-size:14px;padding:3px 12px;border-radius:99px;white-space:nowrap">'+etiquetaDia+'</span>'+gastoAdsBadge(fecha)+cuentaBadgeDia+'</span></td></tr>';
         lista.forEach(function(s){h+=filaServicio(s,gid);});
       }
     });
     document.getElementById('historialBody').innerHTML=h;
+    svgHeads();
     renderGastoHoyBanner();
   }).catch(function(e){document.getElementById('historialBody').innerHTML='<tr><td colspan="14" class="err">Error: '+e.message+'</td></tr>';});
 }
@@ -4522,6 +4554,9 @@ function hoyStr(){var d=new Date();var y=d.getFullYear();var m=String(d.getMonth
 function formatMoney(v){var n=parseFloat(String(v||'').replace(/[^0-9.-]/g,''))||0;return n.toLocaleString('es-AR',{maximumFractionDigits:0});}
 function safeVal(v){if(!v)return '';if(/^\d{4}-\d{2}-\d{2}T/.test(v))return '';return v;}
 function fmtFecha(f){var p=f.split('-');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:f;}
+var SVG_IC={"cal":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"17\" rx=\"3\"/><path d=\"M8 2v4M16 2v4M3 10h18\"/>","car":"<path d=\"M5 16l1.5-5.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 16\"/><rect x=\"3\" y=\"16\" width=\"18\" height=\"4\" rx=\"1.5\"/><path d=\"M7 18h.01M17 18h.01\"/>","hash":"<path d=\"M5 9h14M5 15h14M10 4L8 20M16 4l-2 16\"/>","gear":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1\"/>","fuel":"<path d=\"M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h14M8 8h4M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3\"/>","bat":"<rect x=\"2\" y=\"7\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M22 11v3M6 7V5M16 7V5M7 12.5h3M8.5 11v3\"/>","dollar":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M14.5 9.2c-.5-.8-1.4-1.2-2.5-1.2-1.4 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.1 0-2-.4-2.5-1.2M12 6v2M12 16v2\"/>","card":"<rect x=\"2.5\" y=\"5\" width=\"19\" height=\"14\" rx=\"2.5\"/><path d=\"M2.5 10h19\"/>","pin":"<path d=\"M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/>","user":"<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>","check":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 12.5l2.7 2.7L16 9.5\"/>","users":"<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8\"/>","shield":"<path d=\"M12 3l8 3v5.5c0 4.6-3.2 8.2-8 9.5-4.8-1.3-8-4.9-8-9.5V6z\"/><path d=\"M8.8 12l2.2 2.2 4-4.2\"/>","sliders":"<path d=\"M4 7h10M18 7h2M4 17h2M10 17h10\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"8\" cy=\"17\" r=\"2\"/>","edit":"<path d=\"M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17z\"/><path d=\"M13.5 6.5l4 4\"/>","trash":"<path d=\"M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v6M14 11v6\"/>","doc":"<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5M9 13h6M9 17h4\"/>","chev":"<path d=\"M9 6l6 6-6 6\"/>"};
+function svgIc(n,sz){return '<svg class="ic" width="'+(sz||16)+'" height="'+(sz||16)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SVG_IC[n]+'</svg>';}
+function svgHeads(){document.querySelectorAll('.th-i').forEach(function(e){if(!e.innerHTML)e.innerHTML=svgIc(e.getAttribute('data-ic'),15);});}
 function filaServicio(s,hiddenClass){
   var pagado=s.estado_pago==='Pagado';
   var esExtra=s.modelo_bateria==='Arranque'||s.modelo_bateria==='Carga de bateria'||s.modelo_bateria==='Visita tecnica';
@@ -4536,8 +4571,8 @@ function filaServicio(s,hiddenClass){
   var bg=pagado?'#e1f5ea':'#fbe3e3';
   var col=pagado?'#15803d':'#b33a3a';
   var label=pagado?'PAGADO':'NO PAGADO';
-  var accCell=td+'<div style="display:flex;gap:6px"><button style="width:28px;height:28px;border-radius:7px;border:1px solid #282b5c;background:#14183f;color:#c7cde0;font-size:13px;cursor:pointer" title="Editar" onclick=\'editarServicioClick('+s.fila+')\'>&#9998;</button><button style="width:28px;height:28px;border-radius:7px;border:none;background:#fbe3e3;color:#b33a3a;font-size:13px;cursor:pointer" title="Eliminar" onclick="eliminarServicioClick('+s.fila+')">&#10005;</button></div></td>';
-  var garantiaCell=esExtra?(td+'<span style="color:#6b7199;font-size:12px">&mdash;</span></td>'):(td+'<button style="width:28px;height:28px;border-radius:7px;border:1px solid #282b5c;background:#14183f;color:#c7cde0;font-size:13px;cursor:pointer" title="Descargar garantia" onclick=\'descargarGarantiaClick('+s.fila+')\'>&#128196;</button></td>');
+  var accCell=td+'<div class="srv-acts"><button class="srvb" title="Editar" onclick=\'editarServicioClick('+s.fila+')\'>'+svgIc('edit',15)+'</button><button class="srvb del" title="Eliminar" onclick="eliminarServicioClick('+s.fila+')">'+svgIc('trash',15)+'</button></div></td>';
+  var garantiaCell=esExtra?(td+'<span class="srv-na">&mdash;</span></td>'):(td+'<button class="srvb" title="Descargar garantia" onclick=\'descargarGarantiaClick('+s.fila+')\'>'+svgIc('doc',15)+'</button></td>');
   var clienteTipo=s.cliente_tipo||'Sin dato';
   var clienteBg=clienteTipo==='Repetido'?'#e1f5ea':(clienteTipo==='Nuevo'?'#dcebfa':'#eef1f5');
   var clienteCol=clienteTipo==='Repetido'?'#15803d':(clienteTipo==='Nuevo'?'#1d4e8f':'#8a93a3');
@@ -4551,7 +4586,7 @@ function toggleDia(id){
   var icon=document.getElementById(id+'-icon');
   var visible=filas.length && filas[0].style.display!=='none';
   filas.forEach(function(f){f.style.display=visible?'none':'table-row';});
-  if(icon){icon.innerHTML=visible?'&#9656;':'&#9662;';var tr=icon.closest('tr');if(tr)tr.classList.toggle('abierto',!visible);}
+  if(icon){var tr=icon.closest('tr');if(tr)tr.classList.toggle('abierto',!visible);}
 }
 function togglePago(fila,estadoActual,btn){
   var nuevo=estadoActual==='Pagado'?'No pagado':'Pagado';

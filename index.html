@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html>
 <head>
@@ -107,6 +106,7 @@ h1,h2,h3,p,button,input,a{color:inherit}
 #l2 .mtot{font-size:34px}#l2 .mlab{font-size:13px}
 .stk-total{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid rgba(242,169,60,.45);border-radius:var(--r-lg);padding:1.1rem 1.6rem;margin-bottom:14px;box-shadow:var(--shadow-card)}
 .stk-total span{font-size:18px;font-weight:700;color:var(--muted)}.stk-total b{font-size:38px;color:var(--amber)}
+.stk-mv{display:flex;gap:8px;margin-bottom:10px}.stk-mv button{flex:1;background:rgba(245,166,35,.1);border:1px solid var(--amber);color:var(--amber);border-radius:9px;font-size:18px;padding:6px 0;cursor:pointer}.stk-mv button:disabled{opacity:.25;cursor:default}.stk-ordbtn{background:none;border:1px solid var(--border);color:var(--muted);border-radius:9px;font-size:13px;padding:6px 12px;cursor:pointer;margin-top:8px}.stk-ordbtn.act{border-color:var(--amber);color:var(--amber)}
 .stk-lapiz{background:none;border:1px solid var(--border);color:var(--muted);border-radius:7px;font-size:13px;padding:2px 7px;cursor:pointer;vertical-align:middle}.stk-lapiz:hover{color:var(--amber);border-color:var(--amber)}
 .pla-btn{font-weight:800}
 .pla-box{margin-top:12px;padding:14px;border:1.5px solid rgba(45,212,191,.45);background:rgba(45,212,191,.06);border-radius:var(--r-md)}
@@ -1590,6 +1590,7 @@ function nomAplicar(res){
   }
   plFilaOrden={};Object.keys(res.plFilaOrden||{}).forEach(function(k){try{plFilaOrden[k]=JSON.parse(res.plFilaOrden[k]);}catch(e){}});
   if(plNomEdit===null&&visible('p4'))filtrarPrecios();
+  if(visible('p3')&&typeof rMod==='function'&&cam)rMod();
   if(motoNomEdit===null&&visible('p9')&&motoTabActual<=3)filtrarMoto();
   if(visible('p5'))buscarVehiculo();
 }
@@ -3751,6 +3752,37 @@ function urgEliminar(id){
   }).catch(function(e){toast('Error: '+e.message);});
 }
 function stkSetFiltro(f){stkFiltro=f;rMod();}
+// Orden de las baterías: se guarda aparte para cada camioneta y cada marca, y se sincroniza entre PCs
+var stkOrdenEdit=false;
+function stkOrdKey(){return 'STK|'+cam.c+'|'+marca;}
+function stkOrdenar(lista){
+  var ord=plFilaOrden[stkOrdKey()]||[],pos={};
+  ord.forEach(function(k,j){pos[k]=j;});
+  return lista.map(function(m,i){return {m:m,i:i,p:pos[String(m.id)]};})
+    .sort(function(a,b){var pa=a.p===undefined?1e6+a.i:a.p,pb=b.p===undefined?1e6+b.i:b.p;return pa-pb;})
+    .map(function(x){return x.m;});
+}
+function stkPasa(m){
+  var b=document.getElementById('bus').value.toLowerCase(),s=m[cam.c]||0;
+  if(m.nombre.toLowerCase().indexOf(b)===-1)return false;
+  return stkFiltro==='con'?s>0:stkFiltro==='sin'?s===0:true;
+}
+function stkToggleOrden(){stkOrdenEdit=!stkOrdenEdit;rMod();}
+function stkMover(id,dir){
+  id=String(id);
+  var todos=stkOrdenar(datos.filter(function(m){return (m.marca||'Sin marca')===marca;}));
+  var vis=todos.filter(stkPasa);
+  var p=-1;vis.forEach(function(m,j){if(String(m.id)===id)p=j;});
+  var q=p+dir;
+  if(p<0||q<0||q>=vis.length)return;
+  var ids=todos.map(function(m){return String(m.id);});
+  var a=ids.indexOf(String(vis[p].id)),b=ids.indexOf(String(vis[q].id));
+  var t=ids[a];ids[a]=ids[b];ids[b]=t;
+  var k=stkOrdKey();
+  plFilaOrden[k]=ids;
+  rMod();
+  nomGuardarUno('plFilaOrden',k,JSON.stringify(ids),'Orden guardado');
+}
 // Separa "MOURA M22ED 12X55 50 ah cajon chico" en código (M22ED) y detalle (12X55 50 ah cajon chico)
 function stkPartes(m){
   var n=String(m.nombre||'').trim(),mk=String(m.marca||'').trim();
@@ -3762,7 +3794,7 @@ function stkPartes(m){
 function rMod(){
   var b=document.getElementById('bus').value.toLowerCase();
   var c=cam.c;
-  var todos=datos.filter(function(m){return (m.marca||'Sin marca')===marca;});
+  var todos=stkOrdenar(datos.filter(function(m){return (m.marca||'Sin marca')===marca;}));
   var uni=todos.reduce(function(t,m){return t+(m[c]||0);},0);
   var conStk=todos.filter(function(m){return (m[c]||0)>0;}).length;
   var agot=todos.length-conStk;
@@ -3777,10 +3809,10 @@ function rMod(){
   [['todos','Todos',todos.length],['con','Con stock',conStk],['sin','Agotados',agot]].forEach(function(f){
     h+='<button class="'+(stkFiltro===f[0]?'act':'')+'" onclick="stkSetFiltro(\''+f[0]+'\')">'+f[1]+' <small>'+f[2]+'</small></button>';
   });
-  h+='</div></div>';
+  h+='</div><button class="stk-ordbtn'+(stkOrdenEdit?' act':'')+'" onclick="stkToggleOrden()">'+(stkOrdenEdit?'✓ Listo':'↕ Ordenar')+'</button></div>';
   if(!ms.length){el.innerHTML=h+'<div class="loading">Sin resultados</div>';return;}
   h+='<div class="stk-grid">';
-  ms.forEach(function(m){
+  ms.forEach(function(m,mi){
     var s=m[c]||0,pt=stkPartes(m),est=bc(s);
     var esSSmod=(m.codigo&&(m.codigo.indexOf('EFB')!==-1||m.codigo.indexOf('72LD')!==-1||m.codigo.indexOf('60AD')!==-1));
     h+='<div class="mc stk-card stkc-'+est+'">';
@@ -3789,6 +3821,7 @@ function rMod(){
       h+='<label>Subtítulo</label><input type="text" id="stkEdD" value="'+lpEsc(pt.det)+'" placeholder="Ej: 12X65 Ref 60ah" onkeydown="if(event.key===\'Enter\')stkGuardarNombre(\''+m.id+'\')"/>';
       h+='<div style="display:flex;gap:8px;margin-top:10px"><button class="bp" onclick="stkGuardarNombre(\''+m.id+'\')">Guardar</button><button class="bs" onclick="stkEditId=null;rMod()">Cancelar</button></div></div>';
     }
+    if(stkOrdenEdit)h+='<div class="stk-mv"><button title="Mover antes" onclick="stkMover(\''+m.id+'\',-1)"'+(mi===0?' disabled':'')+'>&#9664;</button><button title="Mover después" onclick="stkMover(\''+m.id+'\',1)"'+(mi===ms.length-1?' disabled':'')+'>&#9654;</button></div>';
     h+='<div class="stk-top"><div class="stk-nom"><div class="stk-cod">'+lpEsc(pt.cod)+' <button class="stk-lapiz" title="Editar título y subtítulo" onclick="stkEditarNombre(\''+m.id+'\')">&#9998;</button>'+(esSSmod?'<span class="stk-efb">EFB · START STOP</span>':'')+'</div>'+(pt.det?'<div class="stk-det">'+lpEsc(pt.det)+'</div>':'')+'</div>';
     h+='<div class="stk-num"><span class="sn">'+s+'</span><small>en stock</small></div></div>';
     h+='<div class="stk-estado '+est+'">'+bl(s)+'</div>';

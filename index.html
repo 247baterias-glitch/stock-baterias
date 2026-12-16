@@ -398,6 +398,9 @@ h1,h2,h3,p,button,input,a{color:inherit}
 #ganDia .gd-sub tr:last-child td{border-bottom:0}
 #ganDia .gd-arr td{opacity:.55}
 #ganDia .gd-tag{display:inline-block;font-size:10.5px;font-weight:700;color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:1px 8px;margin-left:4px;letter-spacing:.02em}
+#ganDia .gd-fa{background:transparent;border:1px dashed var(--border);color:var(--muted);border-radius:99px;padding:3px 11px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:var(--sans);transition:all .15s ease}
+#ganDia .gd-fa:hover{border-color:var(--amber);color:var(--amber)}
+#ganDia .gd-fa.on{border-style:solid;border-color:rgba(242,169,60,.6);background:rgba(242,169,60,.14);color:var(--amber)}
 #ganDia .gd-foot td{border-bottom:0;padding-top:6px;padding-bottom:6px}
 #ganDia .gd-total td{border-top:1px solid var(--border);padding-top:12px;font-size:14px}
 #ganBody .ptable td,#ganBody .ptable th{white-space:nowrap}
@@ -7329,6 +7332,35 @@ function dzDestino(e){
 
 // ---- Ganancia por modelo: ventas del mes (servicios) − costo de Lista de Precios ----
 var ganMes=null,ganAnio=null,ganIva=false,ganDatos=null,ganCfg={};
+// Factura A: servicios a los que se les descuenta el IVA 21% (incluido en el precio) de la ganancia. Se guarda en la hoja FacturaA del Google
+var ganFacA={},ganFacOk=true;
+function ganFacKey(s){return [String(s.fecha||'').trim(),String(s.vehiculo||'').trim(),String(s.modelo_bateria||'').trim(),String(parseFloat(String(s.precio||'').replace(/[^0-9.-]/g,''))||0)].join('|').slice(0,250);}
+function ganFacIva(monto){return Math.round((monto-monto/1.21)*100)/100;}
+function ganFacToggle(kEnc){
+  var k=decodeURIComponent(kEnc),nuevo=!ganFacA[k];
+  if(nuevo)ganFacA[k]=1;else delete ganFacA[k];
+  ganRender();
+  apiPostFresco('facASet',{clave:k,on:nuevo}).then(function(r){
+    if(!r||!r.ok)throw new Error((r&&r.error)||'el servidor no aceptó el cambio');
+    toast(nuevo?'Factura A: se descuenta el IVA 21% de la ganancia':'Sin descuento de IVA');
+  }).catch(function(e){
+    if(nuevo)delete ganFacA[k];else ganFacA[k]=1;ganRender();
+    toast(/unknown|desconoc|acci/i.test(e.message)?'Falta actualizar el Apps Script (ListasPrecios.gs) para guardar Factura A':'Error: '+e.message);
+  });
+}
+// IVA total del mes de los servicios marcados (solo baterías con costo conocido, igual que la ganancia del mes)
+function ganIvaFacA(){
+  var tot=0,cache={};
+  (ganDatos||[]).forEach(function(s){
+    var modelo=String(s.modelo_bateria||'').trim();
+    if(!modelo||GAN_SIN_BAT[modelo]||!ganFacA[ganFacKey(s)])return;
+    var monto=parseFloat(String(s.precio||'').replace(/[^0-9.-]/g,''))||0;if(!monto)return;
+    var st=(typeof datos!=='undefined'?datos:[]).filter(function(d){return String(d.codigo||'').trim().toUpperCase()===modelo.toUpperCase();})[0];
+    if(!(modelo in cache))cache[modelo]=ganCostoDe(modelo,(st&&st.marca)||'');
+    if(cache[modelo])tot+=ganFacIva(monto);
+  });
+  return tot;
+}
 try{ganIva=localStorage.getItem('ganIva')==='1';}catch(e){}
 // ---- Sección "N": pide contraseña (se guarda solo su huella SHA-256 en los ajustes de la app) ----
 var ganClaveHash=null;
@@ -7402,8 +7434,9 @@ function ganCargar(){
   var pPl=plCargado?Promise.resolve():apiPost('plGet').then(function(r){if(r&&r.ok&&r.cfg){plCfg={marcas:r.cfg.marcas||{},precios:r.cfg.precios||{}};plCargado=true;}}).catch(function(){});
   var pDist=new Promise(function(res){try{plActAsegurarCargado(function(){res();});}catch(e){res();}setTimeout(res,20000);});
   var pCfg=apiPost('cfgGet').then(function(r){if(r&&r.ok)ganCfg=r.cfg||{};}).catch(function(){});
+  var pFac=apiPostFresco('facAGet').then(function(r){if(r&&r.ok){ganFacA={};(r.claves||[]).forEach(function(k){ganFacA[k]=1;});ganFacOk=true;}else ganFacOk=false;}).catch(function(){ganFacOk=false;});
   var pAds=(typeof cargarGastoAds==='function'?cargarGastoAds():Promise.resolve());
-  Promise.all([apiRaw('getHistorial',{mes:mes,anio:anio}),pPl,pDist,pCfg,pAds]).then(function(r){
+  Promise.all([apiRaw('getHistorial',{mes:mes,anio:anio}),pPl,pDist,pCfg,pAds,pFac]).then(function(r){
     if(mes!==ganMes||anio!==ganAnio)return;
     var h=r[0];
     if(!h||!h.ok){document.getElementById('ganBody').innerHTML='<div class="err">No se pudieron leer los servicios</div>';return;}
@@ -7472,8 +7505,9 @@ function ganRender(){
   filas.sort(function(a,b){return (b.gan===undefined?-1e15:b.gan)-(a.gan===undefined?-1e15:a.gan);});
   var con=filas.filter(function(r){return r.costoU!==null;});
   var tv=con.reduce(function(a,r){return a+r.venta;},0),tc=con.reduce(function(a,r){return a+r.costo;},0),tg=tv-tc,tn=con.reduce(function(a,r){return a+r.n;},0);
+  var ivaFA=ganIvaFacA();tg-=ivaFA;
   var res='<div class="gn-res">';
-  res+='<div class="gn-box"><div class="k">GANANCIA DEL MES</div><div class="v" style="color:'+(tg>=0?'#34d399':'var(--red)')+'">$'+formatARS(tg)+'</div><div class="s">'+tn+' batería'+(tn===1?'':'s')+' con costo conocido</div></div>';
+  res+='<div class="gn-box"><div class="k">GANANCIA DEL MES</div><div class="v" style="color:'+(tg>=0?'#34d399':'var(--red)')+'">$'+formatARS(tg)+'</div><div class="s">'+tn+' batería'+(tn===1?'':'s')+' con costo conocido'+(ivaFA?' · incluye −$'+formatARS(ivaFA)+' de IVA (Factura A)':'')+'</div></div>';
   res+='<div class="gn-box"><div class="k">VENDIDO</div><div class="v" style="color:var(--amber)">$'+formatARS(tv)+'</div><div class="s">Precio cobrado en los servicios</div></div>';
   res+='<div class="gn-box"><div class="k">COSTO'+(ganIva?' (con IVA)':'')+'</div><div class="v" style="color:#2dd4bf">$'+formatARS(tc)+'</div><div class="s">Según Lista de Precios</div></div>';
   res+='<div class="gn-box"><div class="k">GANANCIA PROMEDIO</div><div class="v">$'+formatARS(tn?tg/tn:0)+'</div><div class="s">por batería · margen '+(tv?Math.round(tg/tv*100):0)+'%</div></div>';
@@ -7523,7 +7557,8 @@ function ganDiaRender(tec){
     var f=String(s.fecha||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(f))return;
     var d=dia(f),monto=parseFloat(String(s.precio||'').replace(/[^0-9.-]/g,''))||0;
     var tn=s.tecnico||'Sin dato',p=pg[tn]||{c:0,a:0},modelo=String(s.modelo_bateria||'').trim();
-    var it={veh:s.vehiculo||'',tec:tn,mod:modelo||'(sin batería)',venta:monto,costo:null,gan:null,tecn:0,net:0,tipo:'bat',av:[]};
+    var fk=ganFacKey(s);
+    var it={veh:s.vehiculo||'',tec:tn,mod:modelo||'(sin batería)',venta:monto,costo:null,gan:null,tecn:0,net:0,tipo:'bat',av:[],fk:fk,fa:!!ganFacA[fk],iva:0};
     d.n++;d.items.push(it);
     if(!monto)it.av.push('sin precio cargado');
     if(GAN_SIN_BAT[modelo]){
@@ -7539,7 +7574,9 @@ function ganDiaRender(tec){
     var c=cache[modelo];
     if(!c){d.sinCosto++;it.av.push('sin costo en Lista de Precios: no cuenta');return;}
     var costo=ganIva?c.costo*1.21:c.costo;
-    it.costo=costo;it.gan=monto-costo;it.net=it.gan-p.c;
+    it.costo=costo;
+    if(it.fa&&monto)it.iva=ganFacIva(monto);
+    it.gan=monto-costo-it.iva;it.net=it.gan-p.c;
     d.vend+=monto;d.gBat+=it.gan;
     if(monto&&it.gan<0)it.av.push('vendida con pérdida');
     else if(monto&&monto<costo*1.1)it.av.push('margen muy bajo');
@@ -7562,22 +7599,22 @@ function ganDiaRender(tec){
     var p=d.f.split('-'),dt=new Date(+p[0],+p[1]-1,+p[2]),ab=!!ganDiaAbiertos[d.f];
     Object.keys(T).forEach(function(k){T[k]+=d[k];});
     h+='<tr class="gd-row'+(ab?' gd-open':'')+'" id="ganRow_'+d.f+'" onclick="ganDiaToggle(\''+d.f+'\')"><td style="white-space:nowrap"><span id="ganFl_'+d.f+'" class="gd-chev">&#9656;</span> <b>'+DS[dt.getDay()]+' '+p[2]+'/'+p[1]+'</b>'+(d.alertas?' <span title="'+d.alertas+' servicio(s) para revisar" style="color:var(--amber)">&#9888; '+d.alertas+'</span>':'')+'</td><td style="text-align:center;font-weight:700">'+d.n+'</td><td>$'+formatARS(d.vend)+'</td><td style="color:'+col(d.gBat)+'">'+money(d.gBat)+(d.sinCosto?'<br><span class="gn-sin">'+d.sinCosto+' sin costo</span>':'')+'</td><td style="color:var(--red)">'+(d.tecn?'$'+formatARS(d.tecn):'-')+'</td><td style="color:#7fb2ff">'+(d.ads?'$'+formatARS(d.ads):'-')+'</td><td style="font-weight:800;color:'+col(d.res)+'">'+money(d.res)+'</td></tr>';
-    var dh='<div class="gd-det"><table class="gd-sub"><thead><tr><th>Vehículo</th><th>Técnico</th><th>Batería / servicio</th><th>Vendido</th><th>Costo</th><th>Ganancia</th><th>Técnico cobra</th><th>Neto</th></tr></thead><tbody>';
+    var dh='<div class="gd-det"><table class="gd-sub"><thead><tr><th>Vehículo</th><th>Técnico</th><th>Batería / servicio</th><th>Vendido</th><th>Costo</th><th>Factura A</th><th>Ganancia</th><th>Técnico cobra</th><th>Neto</th></tr></thead><tbody>';
     d.items.forEach(function(i){
       var av=i.av.length?'<br><span class="gn-sin">&#9888; '+i.av.join(' · ')+'</span>':'';
       if(i.tipo==='arr'){
-        dh+='<tr class="gd-arr"><td>'+lpEsc(i.veh||'-')+'</td><td>'+lpEsc(i.tec)+'</td><td><b>'+lpEsc(i.mod)+'</b> <span class="gd-tag">100% técnico</span>'+av+'</td><td>$'+formatARS(i.venta)+'</td><td>-</td><td>-</td><td>$'+formatARS(i.tecn)+'</td><td>-</td></tr>';
+        dh+='<tr class="gd-arr"><td>'+lpEsc(i.veh||'-')+'</td><td>'+lpEsc(i.tec)+'</td><td><b>'+lpEsc(i.mod)+'</b> <span class="gd-tag">100% técnico</span>'+av+'</td><td>$'+formatARS(i.venta)+'</td><td>-</td><td>-</td><td>-</td><td>$'+formatARS(i.tecn)+'</td><td>-</td></tr>';
         return;
       }
-      dh+='<tr><td>'+lpEsc(i.veh||'-')+'</td><td>'+lpEsc(i.tec)+'</td><td><b>'+lpEsc(i.mod)+'</b>'+(i.tipo==='moto'?' <span class="gd-tag">moto</span>':'')+av+'</td><td>$'+formatARS(i.venta)+'</td><td>'+(i.costo===null?'-':'$'+formatARS(i.costo))+'</td><td style="color:'+(i.gan===null?'var(--muted)':col(i.gan))+'">'+(i.gan===null?'-':money(i.gan))+'</td><td style="color:var(--red)">'+(i.tecn?'$'+formatARS(i.tecn):'-')+'</td><td style="font-weight:700;color:'+col(i.net)+'">'+money(i.net)+'</td></tr>';
+      dh+='<tr><td>'+lpEsc(i.veh||'-')+'</td><td>'+lpEsc(i.tec)+'</td><td><b>'+lpEsc(i.mod)+'</b>'+(i.tipo==='moto'?' <span class="gd-tag">moto</span>':'')+av+'</td><td>$'+formatARS(i.venta)+'</td><td>'+(i.costo===null?'-':'$'+formatARS(i.costo))+'</td><td>'+(i.costo===null||!i.venta?'-':'<button class="gd-fa'+(i.fa?' on':'')+'" title="'+(i.fa?'Quitar el descuento de IVA':'Descontar IVA 21% de la ganancia')+'" onclick="event.stopPropagation();ganFacToggle(\''+encodeURIComponent(i.fk).replace(/\'/g,'%27')+'\')">'+(i.fa?'&#10003; −$'+formatARS(i.iva):'Factura A')+'</button>')+'</td><td style="color:'+(i.gan===null?'var(--muted)':col(i.gan))+'">'+(i.gan===null?'-':money(i.gan))+'</td><td style="color:var(--red)">'+(i.tecn?'$'+formatARS(i.tecn):'-')+'</td><td style="font-weight:700;color:'+col(i.net)+'">'+money(i.net)+'</td></tr>';
     });
-    if(d.ads)dh+='<tr class="gd-foot"><td colspan="7" style="text-align:right;color:#7fb2ff">Google Ads del día</td><td style="font-weight:700;color:var(--red)">−$'+formatARS(d.ads)+'</td></tr>';
-    dh+='<tr class="gd-foot gd-total"><td colspan="7" style="text-align:right">Ganancia del día</td><td style="font-weight:800;color:'+col(d.res)+'">'+money(d.res)+'</td></tr></tbody></table></div>';
+    if(d.ads)dh+='<tr class="gd-foot"><td colspan="8" style="text-align:right;color:#7fb2ff">Google Ads del día</td><td style="font-weight:700;color:var(--red)">−$'+formatARS(d.ads)+'</td></tr>';
+    dh+='<tr class="gd-foot gd-total"><td colspan="8" style="text-align:right">Ganancia del día</td><td style="font-weight:800;color:'+col(d.res)+'">'+money(d.res)+'</td></tr></tbody></table></div>';
     h+='<tr id="ganDet_'+d.f+'" class="gd-detrow'+(ab?'':' hidden')+'"><td colspan="7" style="padding:0">'+dh+'</td></tr>';
   });
   h+='<tr style="background:var(--bg)"><td><b>TOTAL</b></td><td style="text-align:center;font-weight:800">'+T.n+'</td><td style="font-weight:800">$'+formatARS(T.vend)+'</td><td style="font-weight:800;color:'+col(T.gBat)+'">'+money(T.gBat)+'</td><td style="font-weight:800;color:var(--red)">$'+formatARS(T.tecn)+'</td><td style="font-weight:800;color:#7fb2ff">$'+formatARS(T.ads)+'</td><td style="font-weight:800;color:'+col(T.res)+'">'+money(T.res)+'</td></tr>';
   h+='</tbody></table></div>';
-  h+='<div style="font-size:12px;color:var(--muted);margin-top:8px">Ganancia del día = ganancia de baterías − pago a técnicos por colocación − Google Ads de ese día. Arranques, cargas y visitas se muestran pero son 100% del técnico y no suman. Los gastos fijos son mensuales, por eso no se reparten por día (el total de esta tabla es el resultado del mes antes de gastos fijos). El costo es el de hoy en Lista de Precios.</div></div>';
+  h+='<div style="font-size:12px;color:var(--muted);margin-top:8px">Ganancia del día = ganancia de baterías − pago a técnicos por colocación − Google Ads de ese día. Si marcás "Factura A" en un servicio, se descuenta de su ganancia el IVA 21% que va incluido en el precio de venta. Arranques, cargas y visitas se muestran pero son 100% del técnico y no suman. Los gastos fijos son mensuales, por eso no se reparten por día (el total de esta tabla es el resultado del mes antes de gastos fijos). El costo es el de hoy en Lista de Precios.</div></div>';
   el.innerHTML=h;
 }
 // ---- Técnicos: servicios (igual que Resumen), facturado y pago por servicio editable por mes ----

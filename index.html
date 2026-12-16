@@ -1568,7 +1568,7 @@ function sincronizar(){
 setInterval(sincronizar,45000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)sincronizar();});
 // ---- Aviso de versión nueva: si subiste un index.html nuevo, las otras PCs ven un cartel para actualizar ----
-var APP_VERSION='2026-12-01-n-excedente-arranques';
+var APP_VERSION='2026-12-16-anti-duplicados';
 function revisarVersion(){
   if(location.protocol==='file:'||revisarVersion.avisado)return;
   if(Date.now()-(revisarVersion.ult||0)<120000)return;revisarVersion.ult=Date.now();
@@ -3912,6 +3912,26 @@ function setColUbi(v,btn){
   document.querySelectorAll('#colUbiBtns .bs').forEach(function(b){b.style.background='transparent';b.style.color='#c7cde0';});
   btn.style.background='#f2a93c';btn.style.color='#1b2330';
 }
+// ---- Anti-duplicados: antes de guardar un servicio se lee Google en el momento (no lo que quedó en pantalla) ----
+// Si ese día ya hay un servicio del mismo vehículo cargado desde otra PC, pregunta antes de cargarlo de nuevo.
+// De paso refresca el stock, así nunca se descuenta sobre un número viejo.
+function chequearDuplicado(fecha,vehiculo,modelo,refrescarStock){
+  var pf=String(fecha||'').split('-'),mes=(+pf[1])-1,anio=+pf[0];
+  var norm=function(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');};
+  var pDat=refrescarStock?apiRaw('getDatos').then(function(r){if(r&&r.ok)datos=parseDatos(r);}).catch(function(){}):Promise.resolve();
+  var pHis=(isNaN(mes)||isNaN(anio))?Promise.resolve(null):apiRaw('getHistorial',{mes:mes,anio:anio}).catch(function(){return null;});
+  var espera=new Promise(function(res){setTimeout(function(){res('timeout');},8000);});
+  return Promise.race([Promise.all([pDat,pHis]),espera]).then(function(r){
+    if(r==='timeout')return true; // si Google no contesta en 8 s no se bloquea el guardado
+    var h=r[1],v=norm(vehiculo);
+    if(!h||!h.ok||!v)return true;
+    var dup=(h.data||[]).filter(function(x){
+      return String(x.fecha||'').slice(0,10)===fecha&&norm(x.vehiculo)===v&&(!modelo||String(x.modelo_bateria||'').trim().toUpperCase()===String(modelo).trim().toUpperCase());
+    })[0];
+    if(!dup)return true;
+    return confirm('Ya hay un servicio cargado ese día para "'+dup.vehiculo+'":\n'+(dup.modelo_bateria||'')+(dup.precio?' · $'+formatMoney(dup.precio):'')+(dup.tecnico?' · técnico '+dup.tecnico:'')+'\n\nPuede que lo haya cargado otra persona.\n\nAceptar = es OTRO servicio, cargarlo igual\nCancelar = no cargar (evita duplicarlo)');
+  }).catch(function(){return true;});
+}
 var confirmandoColocacion=false;
 function confirmarColocacion(){if(!datosListos())return;
   if(confirmandoColocacion)return;
@@ -3941,7 +3961,14 @@ function confirmarColocacion(){if(!datosListos())return;
   var nuevoStock=m[cam.c]-1;
   confirmandoColocacion=true;
   var btnConfirmar=document.querySelector('#colOverlay .bp');
-  if(btnConfirmar){btnConfirmar.disabled=true;btnConfirmar.textContent='Guardando...';}
+  if(btnConfirmar){btnConfirmar.disabled=true;btnConfirmar.textContent='Revisando...';}
+  sync('Revisando...');
+  chequearDuplicado(fecha,vehiculo,null,true).then(function(seguir){
+  if(!seguir){confirmandoColocacion=false;if(btnConfirmar){btnConfirmar.disabled=false;btnConfirmar.textContent='Confirmar';}sync('Sincronizado');return;}
+  m=datos.filter(function(x){return x.id===colId;})[0]||m;
+  if(m[cam.c]===0){confirmandoColocacion=false;if(btnConfirmar){btnConfirmar.disabled=false;btnConfirmar.textContent='Confirmar';}rMod();toast('Sin stock disponible (otra PC ya usó la última)');return;}
+  nuevoStock=m[cam.c]-1;
+  if(btnConfirmar)btnConfirmar.textContent='Guardando...';
   sync('Guardando...');
   var modeloParaGarantia=m.codigo||m.nombre;
   var marcaParaGarantia=m.marca||'';
@@ -3982,6 +4009,7 @@ function confirmarColocacion(){if(!datosListos())return;
       sync('Error');toast('Error al guardar');
     }
   }).catch(function(e){confirmandoColocacion=false;if(btnConfirmar){btnConfirmar.disabled=false;btnConfirmar.textContent='Confirmar';}sync('Error');toast('Error: '+e.message);});
+  });
 }
 var camSelectMode=null; // 'extra' when selecting camioneta for arranque/carga, 'moto' para batería de moto
 // ---- Servicio de batería de MOTO: mismos datos que la colocación con garantía de autos ----
@@ -4051,7 +4079,11 @@ function confirmarServicioMoto(){
   var info=smBuscarBat(bat),marca=info?info.marca:'';
   var d={fecha:fecha,dominio:g('smDominio'),carga:g('smCarga'),vigencia:g('smVigencia')||'6 meses',tel:g('smTel')};
   confirmandoMoto=true;
-  var btn=document.getElementById('smConfirmar');btn.disabled=true;btn.textContent='Guardando...';
+  var btn=document.getElementById('smConfirmar');btn.disabled=true;btn.textContent='Revisando...';
+  sync('Revisando...');
+  chequearDuplicado(fecha,moto+(anio?' '+anio:'')+(cil?' '+cil:''),'MOTO '+bat,false).then(function(seguir){
+  if(!seguir){confirmandoMoto=false;btn.disabled=false;btn.textContent='Confirmar';sync('Sincronizado');return;}
+  btn.textContent='Guardando...';
   sync('Guardando...');
   // Se registra como servicio (así aparece en Resumen) con el modelo "MOTO <batería>"
   api('registrarServicioExtra',{
@@ -4067,6 +4099,7 @@ function confirmarServicioMoto(){
     bmRegistrarColocada(moto,bat);
     generarGarantiaClick({fecha:fecha,vehiculo:moto,anio_vehiculo:anio,dominio:d.dominio,bateria:marca||'Moto',modelo_bateria:bat,vigencia:d.vigencia,combustible:'Nafta',carga_alternador:d.carga,telefono_cliente:d.tel});
   }).catch(function(e){confirmandoMoto=false;btn.disabled=false;btn.textContent='Confirmar';sync('Error');toast('Error: '+e.message);});
+  });
 }
 // Servicio de moto: los nuevos se guardan como "MOTO <batería>". Los cargados antes se reconocen por el código de batería de moto.
 function esServMoto(s){
@@ -4133,7 +4166,11 @@ function confirmarServicioExtra(){
   if(!extraUbi){toast('Elegi la ubicacion');return;}
   confirmandoExtra=true;
   var btnE=document.querySelector('#extraOverlay .bp');
-  if(btnE){btnE.disabled=true;btnE.textContent='Guardando...';}
+  if(btnE){btnE.disabled=true;btnE.textContent='Revisando...';}
+  sync('Revisando...');
+  chequearDuplicado(fecha,vehiculo,tipoExtra,false).then(function(seguir){
+  if(!seguir){confirmandoExtra=false;if(btnE){btnE.disabled=false;btnE.textContent='Confirmar';}sync('Sincronizado');return;}
+  if(btnE)btnE.textContent='Guardando...';
   sync('Guardando...');
   api('registrarServicioExtra',{
     fecha:fecha,
@@ -4161,6 +4198,7 @@ function confirmarServicioExtra(){
     confirmandoExtra=false;
     if(btnE){btnE.disabled=false;btnE.textContent='Confirmar';}
     sync('Error');toast('Error: '+e.message);
+  });
   });
 }
 var mesSeleccionado=null, anioSeleccionado=null;
